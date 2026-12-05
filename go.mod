@@ -1,6 +1,6 @@
 module github.com/tym83/gachinetes
 
-go 1.26.5
+go 1.26.11
 
 require (
 	filippo.io/age v1.2.1
