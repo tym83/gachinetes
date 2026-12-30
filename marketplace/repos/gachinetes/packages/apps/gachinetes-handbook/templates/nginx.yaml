@@ -1,0 +1,38 @@
+# The image holds the handbook and the labs, because they link to each other;
+# the application decides which of them opens first.
+#
+# One worker, not "auto": auto starts one for every core of the node, and a
+# large node then has more workers than fit into the memory limit.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-nginx
+  labels: {{- include "site.labels" . | nindent 4 }}
+data:
+  nginx.conf: |
+    worker_processes 1;
+    error_log /dev/stderr warn;
+    pid /tmp/nginx.pid;
+    events { worker_connections 1024; }
+    http {
+      include /etc/nginx/mime.types;
+      default_type application/octet-stream;
+      client_body_temp_path /tmp/client;
+      proxy_temp_path /tmp/proxy;
+      fastcgi_temp_path /tmp/fastcgi;
+      uwsgi_temp_path /tmp/uwsgi;
+      scgi_temp_path /tmp/scgi;
+      access_log off;
+      sendfile on;
+      gzip on;
+      gzip_types text/css text/javascript application/javascript image/svg+xml;
+      gzip_static on;
+      server {
+        listen 8080;
+        root /usr/share/nginx/html;
+        absolute_redirect off;
+        add_header Cache-Control no-cache;
+        add_header X-Content-Type-Options nosniff;
+        location = / { return 302 {{ index .Chart.Annotations "cozystack.gachinetes.dev/start" }}; }
+      }
+    }

@@ -1,0 +1,44 @@
+# The Gachinetes catalog repository: the cluster itself, the gym for a cluster
+# that exists, the handbook, the labs, and a workbench that orders the cluster
+# with the handbook and the labs. One OCI artifact with one tag, because the
+# parts are built and tested together.
+#
+# There is one variant. An artifact is named <source>-<variant>-<component>,
+# and the ApplicationDefinitions refer to these names.
+apiVersion: cozystack.io/v1alpha1
+kind: PackageSource
+metadata:
+  name: gachinetes.apps
+spec:
+  sourceRef:
+    kind: OCIRepository
+    name: gachinetes-apps
+    namespace: cozy-system
+    path: /
+  variants:
+    - name: default
+      dependsOn:
+        # Brings the ApplicationDefinition CRD that gachinetes-rd fills.
+        - cozystack.cozystack-engine
+      components:
+        # Without an install block a component is published as an artifact and
+        # not installed: tenants order the applications from the catalog.
+        - name: gachinetes
+          path: apps/gachinetes
+        - name: gachinetes-gym
+          path: apps/gachinetes-gym
+        # What the gym installs into the tenant's cluster.
+        - name: gachinetes-gym-cluster
+          path: system/gachinetes-gym-cluster
+        - name: gachinetes-handbook
+          path: apps/gachinetes-handbook
+        - name: gachinetes-lab
+          path: apps/gachinetes-lab
+        - name: gachinetes-workbench
+          path: apps/gachinetes-workbench
+        # The catalog entries are installed once, for the whole platform.
+        - name: gachinetes-rd
+          path: system/gachinetes-rd
+          install:
+            namespace: cozy-system
+            releaseName: gachinetes-rd

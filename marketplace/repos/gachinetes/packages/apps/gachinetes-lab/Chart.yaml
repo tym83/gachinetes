@@ -1,0 +1,9 @@
+apiVersion: v2
+name: gachinetes-lab
+description: Six exercises in the browser on the code of Gachinetes
+icon: /logos/gachinetes-lab.svg
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+annotations:
+  cozystack.gachinetes.dev/start: /lab/

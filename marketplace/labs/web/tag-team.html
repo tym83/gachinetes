@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The tag team · Gachinetes labs</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="tag-team.js"></script>
+</head>
+<body>
+<nav aria-label="Site"><a href="./">All labs</a><a href="../handbook/">Handbook</a></nav>
+<main>
+<h1>The tag team</h1>
+<p>Two training jobs, red and blue, have three pods each, and a job trains only when all three run. Every pod needs 2 CPUs. The nodes have 4 and 6 CPUs, so five pods fit and the sixth does not.</p>
+<p><strong>Goal:</strong> a job goes in whole or not at all, and the second goes in when the first has finished.</p>
+<ol>
+<li>Press “Schedule” and see what the second job holds without being able to train.</li>
+<li>Make each job a tag team: the pods of a team share the label <code>gym.gachinetes.dev/team</code>, and carry the annotation <code>gym.gachinetes.dev/team-size</code> with the number of members, as a string.</li>
+<li>Schedule again. A team that has only some of its places waits at the ropes, and gives them back after a minute.</li>
+</ol>
+<label for="file">The pods</label>
+<textarea id="file" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="row"><button type="button" id="try" data-wait disabled>Schedule</button><button type="button" id="reset" data-wait disabled>Start over</button></div>
+<div id="result" aria-live="polite"></div>
+<h2>Check</h2>
+<button type="button" id="check" class="main" data-wait disabled>Check my work</button>
+<p id="verdict" role="status">Loading the lab…</p>
+<p><a href="bucks.html">Next: Three hundred bucks</a></p>
+</main>
+</body>
+</html>

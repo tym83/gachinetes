@@ -1,0 +1,15 @@
+# Entry for the Cozystack community index. The set of fields is fixed
+# (cmd/cozypkg/cmd/index.go).
+name: gachinetes
+ociRef: oci://ghcr.io/tym83/gachinetes/catalog
+version: v0.1.0
+description: Kubernetes that keeps its history on tape, with a referee for controller fights, a handbook and browser labs
+homepage: https://github.com/tym83/gachinetes
+maintainer: tym83
+tags:
+  - gachinetes
+  - kubernetes
+  - education
+signing:
+  identity: https://github.com/tym83/gachinetes/.github/workflows/publish.yml@refs/heads/main
+  issuer: https://token.actions.githubusercontent.com

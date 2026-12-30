@@ -1,3 +1,8 @@
 SESSION_LOG.md
 /bin/
 /out/
+
+# The Cozystack catalog (marketplace/)
+/_output/
+__pycache__/
+node_modules/

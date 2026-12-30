@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The bout · Gachinetes labs</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="bout.js"></script>
+</head>
+<body>
+<nav aria-label="Site"><a href="./">All labs</a><a href="../handbook/">Handbook</a></nav>
+<main>
+<h1>The bout</h1>
+<p>An autoscaler and Argo CD both write the deployment <code>web</code>. The autoscaler sets the replicas the load asks for, and Argo CD applies the manifest from Git every minute. The referee watches every write, and calls a bout when a field changes hands four times within five minutes.</p>
+<p><strong>Goal:</strong> no bout in a quarter of an hour, the autoscaler's 7 replicas at the end, and the image still delivered from Git.</p>
+<ol>
+<li>Press “Play 15 minutes” and read which field the referee names, and who fights over it.</li>
+<li>Change the manifest in Git so that Argo CD no longer writes that field. Play again.</li>
+</ol>
+<label for="file">The manifest in Git</label>
+<textarea id="file" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="row"><button type="button" id="try" data-wait disabled>Play 15 minutes</button><button type="button" id="reset" data-wait disabled>Start over</button></div>
+<div id="result" aria-live="polite"></div>
+<h2>Check</h2>
+<button type="button" id="check" class="main" data-wait disabled>Check my work</button>
+<p id="verdict" role="status">Loading the lab…</p>
+<p><a href="belt.html">Next: The belt</a></p>
+</main>
+</body>
+</html>

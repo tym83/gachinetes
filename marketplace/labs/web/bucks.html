@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three hundred bucks · Gachinetes labs</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="bucks.js"></script>
+</head>
+<body>
+<nav aria-label="Site"><a href="./">All labs</a><a href="../handbook/">Handbook</a></nav>
+<main>
+<h1>Three hundred bucks</h1>
+<p>A PriceList says that a CPU costs $0.04 an hour and a GiB of memory $0.005. A Budget gives the namespace <code>shop</code> $300 a month, and a pod that would take it over is refused. A month has 730 hours, and a pod costs what it requests.</p>
+<p><strong>Goal:</strong> all replicas of <code>web</code> run within the budget. The shop needs at least 4 of them, and under load each uses 1.5 CPUs and 2Gi of memory.</p>
+<ol>
+<li>Press “Create the pods” and see how far $300 goes.</li>
+<li>Change the replicas and the requests until every pod is made.</li>
+</ol>
+<label for="file">The deployment</label>
+<textarea id="file" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="row"><button type="button" id="try" data-wait disabled>Create the pods</button><button type="button" id="reset" data-wait disabled>Start over</button></div>
+<div id="result" aria-live="polite"></div>
+<h2>Check</h2>
+<button type="button" id="check" class="main" data-wait disabled>Check my work</button>
+<p id="verdict" role="status">Loading the lab…</p>
+<p><a href="aniki.html">Next: Aniki's advice</a></p>
+</main>
+</body>
+</html>
