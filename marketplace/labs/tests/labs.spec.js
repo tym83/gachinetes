@@ -112,6 +112,8 @@ test("three hundred bucks", async ({ page }) => {
   await replace(page, [/replicas: 2/, "replicas: 4"], [/cpu: "4"/, 'cpu: "1"']);
   await check(page, /it asks for 1 CPUs/);
   await replace(page, [/cpu: "1"/, 'cpu: "2"']);
+  await check(page, /The budget refuses a pod/);
+  await replace(page, [/memory: 8Gi/, "memory: 4Gi"]);
   await check(page, "Done.");
 });
 
@@ -142,7 +144,7 @@ test("a broken file is answered with what is wrong with it", async ({ page }) =>
 
 test("the list links every lab, shows what is done, and fits the screen", async ({ page }) => {
   await open(page, "bucks");
-  await replace(page, [/replicas: 6/, "replicas: 4"], [/cpu: "4"/, 'cpu: "2"']);
+  await replace(page, [/replicas: 6/, "replicas: 4"], [/cpu: "4"/, 'cpu: "2"'], [/memory: 8Gi/, "memory: 4Gi"]);
   await check(page, "Done.");
   await page.goto("/lab/");
   await expect(page.locator("#labs li", { hasText: "Three hundred bucks" })).toContainText("Done.");

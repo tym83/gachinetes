@@ -9,7 +9,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-IMAGE="${IMAGE:-mcr.microsoft.com/playwright:v1.49.1-noble}"
+IMAGE="${IMAGE:-mcr.microsoft.com/playwright:v1.66.1-noble}"
 PNPM="${PNPM:-10.12.1}"
 STORE="${STORE:-${root}/_output/pnpm-store}"
 SITE="${SITE:-/repo/_output/site}"

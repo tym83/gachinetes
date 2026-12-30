@@ -102,7 +102,8 @@ def stop(directory: pathlib.Path, machine: dict) -> None:
         return
     pid = int(pid_file.read_text(encoding="ascii"))
     os.kill(pid, signal.SIGKILL)
-    while pathlib.Path("/proc", str(pid), "exe").exists():
+    # The tap is free once nobody holds its other end.
+    while pathlib.Path("/sys/class/net", f"tap{machine['index']}", "operstate").read_text(encoding="ascii").strip() == "up":
         time.sleep(0.2)
     pid_file.unlink(missing_ok=True)
 
