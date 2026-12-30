@@ -72,7 +72,14 @@ spec:
       containers:
         - name: gachi-scheduler
           image: {{ .Values.images.scheduler | quote }}
-          args: [--config=/etc/gachi-scheduler/config.yaml, --secure-port=10259]
+          args:
+            - --config=/etc/gachi-scheduler/config.yaml
+            - --secure-port=10259
+            {{- if semverCompare "<1.37.0-0" .Capabilities.KubeVersion.Version }}
+            {{- /* The program is built from 1.37. An older API server refuses
+                 it this resource, and it would never become ready. */}}
+            - --feature-gates=DRADeviceTaintRules=false
+            {{- end }}
           ports: [{ name: https, containerPort: 10259 }]
           readinessProbe:
             httpGet: { path: /readyz, port: https, scheme: HTTPS }

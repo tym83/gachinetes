@@ -4,8 +4,8 @@
 #
 #   stage.sh <directory>
 #
-# SITE_IMAGE is that image. A release passes it with its digest; without it
-# the image in the charts stays.
+# SITE_IMAGE is that image, and SCHEDULER_IMAGE the one of the gym. A release
+# passes them with their digests; without them the images in the charts stay.
 set -euo pipefail
 
 out="${1:?say where the copy goes}"
@@ -31,5 +31,10 @@ for app in ("gachinetes-handbook", "gachinetes-lab"):
 PY
   # The catalog entries carry the schemas.
   python3 "$(dirname "${BASH_SOURCE[0]}")/gen-appdefs.py" "${out}/gachinetes/packages/system/gachinetes-rd" >/dev/null
+fi
+if [ -n "${SCHEDULER_IMAGE:-}" ]; then
+  values="${out}/gachinetes/packages/system/gachinetes-gym-cluster/values.yaml"
+  sed -i "s|^  scheduler: ghcr.io/.*|  scheduler: ${SCHEDULER_IMAGE}|" "${values}"
+  grep -qxF "  scheduler: ${SCHEDULER_IMAGE}" "${values}"
 fi
 echo "${out}/gachinetes"

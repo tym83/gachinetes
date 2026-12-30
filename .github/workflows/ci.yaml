@@ -83,3 +83,25 @@ jobs:
             --file "$file" \
             --build-arg BIN=${{ matrix.component }} \
             --tag "gachinetes/${{ matrix.component }}:ci" .
+
+  marketplace:
+    # The Cozystack catalog: its checks, every lab solved in a browser, and the
+    # gym installed into a fresh cluster the way INSTALL.md says.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: marketplace/site/go.mod
+          cache-dependency-path: |
+            go.sum
+            scheduler/go.sum
+      - run: make -C marketplace check test
+      - run: go test ./...
+        working-directory: marketplace/site
+      - name: Validate with Cozystack's own tool
+        run: |
+          marketplace/tools/cozypkg.sh "$RUNNER_TEMP/bin"
+          "$RUNNER_TEMP/bin/cozypkg" validate marketplace/repos/gachinetes
+      - run: make -C marketplace lab-test

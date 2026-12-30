@@ -1,0 +1,7 @@
+# gachi-scheduler of a Gachinetes release, put into an image unchanged. The
+# context is the directory marketplace/scheduler/fetch.sh fills: one program
+# for each architecture, taken from the release with its checksum.
+FROM gcr.io/distroless/static:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+ARG TARGETARCH
+COPY ${TARGETARCH}/gachi-scheduler /gachi-scheduler
+ENTRYPOINT ["/gachi-scheduler"]

@@ -1,0 +1,194 @@
+name: publish
+
+# Publishes everything INSTALL.md needs, signed: the image with the handbook
+# and the labs, the image of gachi-scheduler, the Cozystack catalog as an OCI
+# artifact, and the charts that install without Cozystack.
+#
+#   git tag catalog-v0.1.0 && git push origin catalog-v0.1.0
+#   gh workflow run publish.yml --ref main -f version=v0.1.0
+#
+# The catalog has its own versions. A tag v* belongs to the distribution and
+# starts release.yaml, so the catalog's tags begin with "catalog-".
+#
+# It is started from main and takes the tree from the tag. A keyless signature
+# names the workflow and the ref it ran from; started from tags, every version
+# would have another identity, and index/gachinetes.yaml can name only one.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of the catalog (vX.Y.Z); the tag catalog-vX.Y.Z must exist
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+env:
+  SITE_IMAGE: ghcr.io/tym83/gachinetes/site
+  CATALOG: ghcr.io/tym83/gachinetes/catalog
+  SCHEDULER_IMAGE: ghcr.io/tym83/gachinetes/gachi-scheduler
+  CHARTS: ghcr.io/tym83/gachinetes/charts
+  IDENTITY: https://github.com/tym83/gachinetes/.github/workflows/publish.yml@refs/heads/main
+  ISSUER: https://token.actions.githubusercontent.com
+  VERSION: ${{ inputs.version }}
+
+# Actions are pinned by commit; the comment names the release.
+jobs:
+  site:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/catalog-${{ inputs.version }}
+      - name: The version is the one in the index entry
+        run: |
+          grep -qx "version: ${VERSION}" marketplace/index/gachinetes.yaml
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: marketplace/site/go.mod
+          cache-dependency-path: |
+            go.sum
+            scheduler/go.sum
+      - name: Build the handbook and the labs
+        run: marketplace/labs/build.sh all
+      - name: Test them
+        run: marketplace/labs/tests/run.sh
+      # arm64 is only copied and compressed, so emulation is quick enough.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: _output/site
+          file: marketplace/site/Containerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.SITE_IMAGE }}:${{ inputs.version }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/tym83/gachinetes
+            org.opencontainers.image.version=${{ inputs.version }}
+            org.opencontainers.image.licenses=Apache-2.0
+      - name: The published image has the site in it
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          docker run --rm --entrypoint sh "${SITE_IMAGE}@${DIGEST}" -c \
+            'cd /usr/share/nginx/html && ls -l handbook/index.html lab/index.html lab/gym.wasm.gz lab/ring.wasm.gz'
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          cosign sign --yes "${SITE_IMAGE}@${DIGEST}"
+          cosign verify --certificate-identity "${IDENTITY}" --certificate-oidc-issuer "${ISSUER}" "${SITE_IMAGE}@${DIGEST}"
+
+  scheduler:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}@${{ steps.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/catalog-${{ inputs.version }}
+      # The version of the program is the one the gym's chart asks for.
+      - id: name
+        name: Take the program from the release
+        run: |
+          image="$(sed -n 's/^  scheduler: //p' marketplace/repos/gachinetes/packages/system/gachinetes-gym-cluster/values.yaml | grep "^${SCHEDULER_IMAGE}:")"
+          marketplace/scheduler/fetch.sh "${image##*:}" "${RUNNER_TEMP}/scheduler"
+          echo "image=${image}" >> "${GITHUB_OUTPUT}"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ runner.temp }}/scheduler
+          file: marketplace/scheduler/Containerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.name.outputs.image }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/tym83/gachinetes
+            org.opencontainers.image.licenses=Apache-2.0
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign
+        env:
+          IMAGE: ${{ steps.name.outputs.image }}@${{ steps.image.outputs.digest }}
+        run: |
+          cosign sign --yes "${IMAGE}"
+          cosign verify --certificate-identity "${IDENTITY}" --certificate-oidc-issuer "${ISSUER}" "${IMAGE}"
+
+  catalog:
+    needs: [site, scheduler]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/catalog-${{ inputs.version }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: marketplace/site/go.mod
+          cache: false
+      - name: Checks
+        run: make -C marketplace check test
+      - name: The copy to publish, with the images pinned by their digests
+        env:
+          DIGEST: ${{ needs.site.outputs.digest }}
+          SCHEDULER_IMAGE: ${{ needs.scheduler.outputs.image }}
+        run: SITE_IMAGE="${SITE_IMAGE}:${VERSION}@${DIGEST}" marketplace/tools/stage.sh "${RUNNER_TEMP}/catalog"
+      - uses: fluxcd/flux2/action@efb8df68d7ecc2ad693d86f8472d27f6b65236ac # v2.10.2
+      - name: Validate it
+        run: |
+          marketplace/tools/cozypkg.sh "${RUNNER_TEMP}/bin"
+          "${RUNNER_TEMP}/bin/cozypkg" validate "${RUNNER_TEMP}/catalog/gachinetes"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Publish and sign
+        run: |
+          "${RUNNER_TEMP}/bin/cozypkg" push "oci://${CATALOG}:${VERSION}" --path "${RUNNER_TEMP}/catalog/gachinetes" \
+            --source https://github.com/tym83/gachinetes --revision "catalog-${VERSION}@sha1:$(git rev-parse HEAD)"
+          # cosign resolves the tag and signs the digest behind it.
+          cosign sign --yes "${CATALOG}:${VERSION}"
+          cosign verify --certificate-identity "${IDENTITY}" --certificate-oidc-issuer "${ISSUER}" "${CATALOG}:${VERSION}"
+      # helm reads the login that docker/login-action left.
+      - name: Publish and sign the charts for other clusters
+        run: |
+          marketplace/tools/push-charts.sh "${RUNNER_TEMP}/catalog/gachinetes" "oci://${CHARTS}" | while read -r chart; do
+            cosign sign --yes "${chart}"
+            cosign verify --certificate-identity "${IDENTITY}" --certificate-oidc-issuer "${ISSUER}" "${chart}"
+          done
