@@ -30,7 +30,7 @@ The administrator's kubeconfig is in the Secret `gachinetes-<name>-admin-kubecon
 | `super-admin.conf`, `super-admin.svc` | the same two, with the same user |
 
 ```bash
-kubectl -n tenant-example get secret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' | base64 -d > gachinetes.kubeconfig
+kubectl -n tenant-example get tenantsecret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' | base64 -d > gachinetes.kubeconfig
 ```
 
 The API is reachable inside Cozystack only. To reach it from outside, set `external: true` for a LoadBalancer Service and `host` to the name or address you will use. Set `host` when you create the cluster, because it becomes part of the API server's certificate.
@@ -52,7 +52,7 @@ The API server compacts its store every minute here instead of every five, so th
 The node also serves the tape as a cassette in the browser, behind a password. The Service is `gachinetes-<name>-vhs`, the user is `gachi`, and the password is in the Secret of the same name. To open it from your computer, use [virtctl](https://kubevirt.io/user-guide/user_workloads/virtctl_client_tool/); `kubectl port-forward` does not reach the machine:
 
 ```bash
-kubectl -n tenant-example get secret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
+kubectl -n tenant-example get tenantsecret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
 virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 8301:8301
 ```
 
