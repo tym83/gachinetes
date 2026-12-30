@@ -27,8 +27,8 @@
 
 ### Что понадобится
 
-- Cozystack 1.7.0 или новее. Это первый релиз, в котором `cozypkg` умеет подключать репозитории.
-- Чтобы подключить репозиторий, нужны права администратора кластера Cozystack и программа `flux`, которую вызывает `cozypkg`. Как её установить, рассказывает [документация Flux](https://fluxcd.io/flux/installation/#install-the-flux-cli). Чтобы заказать приложение, достаточно доступа к тенанту.
+- Cozystack 1.7.1 или новее. Это первый релиз, в котором `cozypkg` проверяет подпись репозитория.
+- Чтобы подключить репозиторий, нужны права администратора кластера Cozystack и программа `flux`, которую вызывает `cozypkg`. Как её установить, рассказывает [документация Flux](https://fluxcd.io/flux/installation/#install-the-flux-cli). Чтобы заказать приложение, нужен kubeconfig тенанта или роль `super-admin` в нём. Роли `admin` доступны только приложения из состава Cozystack.
 - Для кластера Gachinetes с размерами по умолчанию в квоте тенанта нужны 4 CPU и 8 ГиБ памяти, ещё немного для самого KubeVirt и по 20 ГиБ на диске хоста для каждой из двух нод. В самом маленьком кластере, который допускает чарт, у ноды control plane 2 виртуальных процессора и 2 ГиБ памяти, у рабочей ноды — 1 процессор и 1,5 ГиБ.
 - Виртуальным машинам нужен доступ в интернет: при первом запуске они скачивают Kubernetes и Gachinetes.
 - Для Gym нужен кластер, созданный приложением Kubernetes из Cozystack в том же тенанте.
@@ -59,10 +59,22 @@ sudo install cozypkg /usr/local/bin/
 
 ```bash
 cozypkg tap oci://ghcr.io/tym83/gachinetes/catalog:v0.1.0
-cozypkg add gachinetes.apps
 ```
 
-Команда `tap` подключает репозиторий. Команда `add` добавляет его приложения в каталог и спрашивает, какой вариант взять. Вариант один, поэтому нажмите Enter:
+Эта команда подключает репозиторий, но ничего не устанавливает. Чтобы его приложения появились в каталоге, создайте `Package`:
+
+```bash
+kubectl apply -f - <<EOF
+apiVersion: cozystack.io/v1alpha1
+kind: Package
+metadata:
+  name: gachinetes.apps
+spec:
+  variant: default
+EOF
+```
+
+Команда `cozypkg add gachinetes.apps` создаёт такой же `Package`, но спрашивает вариант в терминале. Вариант один, поэтому нажмите Enter:
 
 ```
 PackageSource: gachinetes.apps
@@ -71,21 +83,19 @@ Available variants:
 Select variant [1]:
 ```
 
-Если терминала нет, то же самое делает манифест:
-
-```yaml
-apiVersion: cozystack.io/v1alpha1
-kind: Package
-metadata:
-  name: gachinetes.apps
-spec:
-  variant: default
-```
+`cozypkg` 1.8.1 может спросить и о пакетах самой платформы, которые этому каталогу не нужны, например о `cozystack.keycloak`, и по нажатию Enter установит их. Если вы увидели такой вопрос, нажмите Ctrl-C: до последнего ответа ничего не создаётся. С манифестом `Package` вопросов не будет.
 
 Приложения готовы к заказу, когда эта команда выводит пять строк:
 
 ```bash
 kubectl get applicationdefinitions | grep gachinetes
+```
+
+После этого API-сервер Cozystack перезапускается, чтобы узнать о новых видах объектов; это занимает до трёх минут. Пока он не закончил, заказ может получить ответ `no matches for kind`. Дождитесь окончания:
+
+```bash
+until kubectl api-resources --api-group=apps.cozystack.io 2>/dev/null | grep gachinetes; do sleep 5; done
+kubectl -n cozy-system rollout status deployment/cozystack-api
 ```
 
 ### Тенанту: заказать кластер
@@ -118,10 +128,12 @@ kubectl -n tenant-example wait pod -l vm.kubevirt.io/name=gachinetes-demo-cp --f
 Затем подключитесь со своего компьютера через кластер Cozystack. Для этого нужна программа [virtctl](https://kubevirt.io/user-guide/user_workloads/virtctl_client_tool/): команда `kubectl port-forward` не может подключиться к этим виртуальным машинам, потому что адрес пода принадлежит самой машине.
 
 ```bash
-kubectl -n tenant-example get secret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' \
+kubectl -n tenant-example get tenantsecret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' \
   | base64 -d | sed 's#server: .*#server: https://127.0.0.1:6443#' >gachinetes.conf
 virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 6443:6443
 ```
+
+Чтобы перенаправить порт, нужна роль в тенанте, например `super-admin`. Kubeconfig самого тенанта этого не разрешает.
 
 В другом терминале дождитесь нод:
 
@@ -135,7 +147,7 @@ kubectl --kubeconfig gachinetes.conf get nodes
 Страница VHS открывается пользователю `gachi`:
 
 ```bash
-kubectl -n tenant-example get secret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
+kubectl -n tenant-example get tenantsecret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
 virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 8301:8301
 ```
 

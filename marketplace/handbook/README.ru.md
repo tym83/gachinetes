@@ -30,7 +30,7 @@ Kubeconfig администратора лежит в Secret `gachinetes-<имя
 | `super-admin.conf`, `super-admin.svc` | те же два адреса с тем же пользователем |
 
 ```bash
-kubectl -n tenant-example get secret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' | base64 -d > gachinetes.kubeconfig
+kubectl -n tenant-example get tenantsecret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' | base64 -d > gachinetes.kubeconfig
 ```
 
 По умолчанию API доступен только внутри Cozystack. Чтобы открыть его снаружи, задайте `external: true`, и у кластера появится Service типа LoadBalancer, а в `host` укажите имя или адрес, по которому будете подключаться. Параметр `host` нужно задать при создании кластера, потому что он входит в сертификат API-сервера.
@@ -52,7 +52,7 @@ API-сервер сжимает здесь хранилище раз в мину
 Нода control plane показывает кассету и в браузере, по паролю. Service называется `gachinetes-<имя>-vhs`, пользователь — `gachi`, пароль лежит в Secret с тем же именем. Чтобы открыть страницу со своего компьютера, воспользуйтесь [virtctl](https://kubevirt.io/user-guide/user_workloads/virtctl_client_tool/): команда `kubectl port-forward` не может подключиться к этой машине:
 
 ```bash
-kubectl -n tenant-example get secret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
+kubectl -n tenant-example get tenantsecret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
 virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 8301:8301
 ```
 

@@ -27,8 +27,8 @@ What works in a cluster depends on its store:
 
 ### What you need
 
-- Cozystack 1.7.0 or later, the first release whose `cozypkg` can connect a repository.
-- For connecting it, administrator access to the Cozystack cluster, and the command `flux`, which `cozypkg` calls. The [Flux documentation](https://fluxcd.io/flux/installation/#install-the-flux-cli) says how to install it. For ordering, access to a tenant.
+- Cozystack 1.7.1 or later, the first release whose `cozypkg` checks the signature of a repository.
+- For connecting it, administrator access to the Cozystack cluster, and the command `flux`, which `cozypkg` calls. The [Flux documentation](https://fluxcd.io/flux/installation/#install-the-flux-cli) says how to install it. For ordering, the kubeconfig of a tenant or the role `super-admin` in it. The role `admin` covers only the applications that come with Cozystack.
 - For a Gachinetes cluster with the default sizes, 4 CPU and 8 GiB of memory in the tenant's quota, a little more for KubeVirt itself, and 20 GiB on a host's disk for each of the two nodes. The smallest cluster the chart accepts takes a control plane with 2 vCPUs and 2 GiB and a worker with 1 vCPU and 1.5 GiB.
 - Access to the internet from the virtual machines: they download Kubernetes and Gachinetes at their first start.
 - For the gym, a cluster made by Cozystack's Kubernetes application in the same tenant.
@@ -59,10 +59,22 @@ sudo install cozypkg /usr/local/bin/
 
 ```bash
 cozypkg tap oci://ghcr.io/tym83/gachinetes/catalog:v0.1.0
-cozypkg add gachinetes.apps
 ```
 
-`tap` registers the repository. `add` puts its applications into the catalog, and asks which variant to take. There is one, so press Enter:
+This registers the repository and installs nothing. To put its applications into the catalog, create a `Package`:
+
+```bash
+kubectl apply -f - <<EOF
+apiVersion: cozystack.io/v1alpha1
+kind: Package
+metadata:
+  name: gachinetes.apps
+spec:
+  variant: default
+EOF
+```
+
+`cozypkg add gachinetes.apps` creates the same `Package` and asks for the variant in the terminal. There is one, so press Enter:
 
 ```
 PackageSource: gachinetes.apps
@@ -71,21 +83,19 @@ Available variants:
 Select variant [1]:
 ```
 
-Without a terminal, this manifest does the same as `add`:
-
-```yaml
-apiVersion: cozystack.io/v1alpha1
-kind: Package
-metadata:
-  name: gachinetes.apps
-spec:
-  variant: default
-```
+`cozypkg` 1.8.1 can also ask about packages of the platform itself that this catalog does not need, such as `cozystack.keycloak`, and Enter installs them. If you see such a question, press Ctrl-C: nothing is created before the last answer. The manifest of the `Package` asks nothing.
 
 The applications are there when this lists five:
 
 ```bash
 kubectl get applicationdefinitions | grep gachinetes
+```
+
+The API server of Cozystack then restarts to learn the new kinds, which takes up to three minutes. Until it is done, an order can fail with `no matches for kind`. Wait for it:
+
+```bash
+until kubectl api-resources --api-group=apps.cozystack.io 2>/dev/null | grep gachinetes; do sleep 5; done
+kubectl -n cozy-system rollout status deployment/cozystack-api
 ```
 
 ### Tenant: order a cluster
@@ -118,10 +128,12 @@ kubectl -n tenant-example wait pod -l vm.kubevirt.io/name=gachinetes-demo-cp --f
 Then, from your computer, through the Cozystack cluster. This takes [virtctl](https://kubevirt.io/user-guide/user_workloads/virtctl_client_tool/): `kubectl port-forward` does not reach these virtual machines, because they have the address of their pod.
 
 ```bash
-kubectl -n tenant-example get secret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' \
+kubectl -n tenant-example get tenantsecret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' \
   | base64 -d | sed 's#server: .*#server: https://127.0.0.1:6443#' >gachinetes.conf
 virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 6443:6443
 ```
+
+Forwarding a port takes a role in the tenant, such as `super-admin`. The kubeconfig of the tenant itself does not allow it.
 
 In another terminal, wait for the nodes:
 
@@ -135,7 +147,7 @@ Pods of the same tenant use the key `admin.svc` of that Secret as it is. For an 
 The VHS page, with the user `gachi`:
 
 ```bash
-kubectl -n tenant-example get secret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
+kubectl -n tenant-example get tenantsecret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
 virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 8301:8301
 ```
 
