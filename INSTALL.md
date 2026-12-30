@@ -29,7 +29,7 @@ What works in a cluster depends on its store:
 
 - Cozystack 1.7.0 or later, the first release whose `cozypkg` can connect a repository.
 - For connecting it, administrator access to the Cozystack cluster. For ordering, access to a tenant.
-- For a Gachinetes cluster with the default sizes, 4 CPU and 8 GiB of memory in the tenant's quota, a little more for KubeVirt itself, and 20 GiB on a host's disk for each of the two nodes. The smallest cluster takes a control plane with 2 vCPUs and 2 GiB and a worker with 1 vCPU and 1.5 GiB.
+- For a Gachinetes cluster with the default sizes, 4 CPU and 8 GiB of memory in the tenant's quota, a little more for KubeVirt itself, and 20 GiB on a host's disk for each of the two nodes. The smallest cluster the chart accepts takes a control plane with 2 vCPUs and 2 GiB and a worker with 1 vCPU and 1.5 GiB.
 - Access to the internet from the virtual machines: they download Kubernetes and Gachinetes at their first start.
 - For the gym, a cluster made by Cozystack's Kubernetes application in the same tenant.
 
@@ -262,7 +262,7 @@ kubectl -n kubevirt patch kubevirt kubevirt --type merge \
   -p '{"spec":{"configuration":{"developerConfiguration":{"disabledFeatureGates":["ImageVolume"]}}}}'
 ```
 
-Then order the cluster. These are the smallest sizes that work; leave out the last three settings for the defaults:
+Then order the cluster. These are the smallest sizes the chart accepts; leave out the last three settings for the defaults:
 
 ```bash
 helm install gachinetes-demo oci://ghcr.io/tym83/gachinetes/charts/gachinetes --version 0.1.0 \
