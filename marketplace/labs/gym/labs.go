@@ -24,12 +24,21 @@ type reply struct {
 	Missing string `json:"missing"`
 }
 
+// shown hands an error of the project's packages to the learner word for word,
+// as the commands print it. Its text is part of the exercise.
+func shown(err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("%w", err)
+}
+
 type labs struct{ rewind *rewindLab }
 
 func (l *labs) answer(in string) (string, error) {
 	var r request
 	if err := json.Unmarshal([]byte(in), &r); err != nil {
-		return "", err
+		return "", fmt.Errorf("read the request: %w", err)
 	}
 	var out any
 	var err error
@@ -63,5 +72,8 @@ func (l *labs) answer(in string) (string, error) {
 		return "", err
 	}
 	raw, err := json.Marshal(out)
-	return string(raw), err
+	if err != nil {
+		return "", fmt.Errorf("write the answer: %w", err)
+	}
+	return string(raw), nil
 }

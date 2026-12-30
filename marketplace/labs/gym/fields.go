@@ -1,13 +1,14 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"sort"
 	"strings"
 	"time"
 
-	v1 "k8s.io/api/core/v1"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -22,10 +23,10 @@ import (
 func object(text string) (*unstructured.Unstructured, error) {
 	u := &unstructured.Unstructured{}
 	if err := yaml.Unmarshal([]byte(text), &u.Object); err != nil {
-		return nil, err
+		return nil, shown(err)
 	}
 	if u.Object == nil || u.GetKind() == "" || u.GetName() == "" {
-		return nil, fmt.Errorf("the file needs a kind and a metadata.name")
+		return nil, errors.New("the file needs a kind and a metadata.name")
 	}
 	return u, nil
 }
@@ -67,14 +68,17 @@ func bout(manifest string) (boutAnswer, error) {
 	if err != nil {
 		return boutAnswer{}, err
 	}
-	if git.GetKind() != "Deployment" || git.GetName() != "web" || git.GetNamespace() != "shop" {
-		return boutAnswer{}, fmt.Errorf("the manifest has to stay the deployment web of the namespace shop")
+	if git.GetKind() != kindDeployment || git.GetName() != webName || git.GetNamespace() != shopName {
+		return boutAnswer{}, errors.New("the manifest has to stay the deployment web of the namespace shop")
 	}
 	// The API server gives a new Deployment one replica when it names none.
 	live := &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": "apps/v1", "kind": "Deployment", "metadata": map[string]any{"name": "web", "namespace": "shop"},
-		"spec": map[string]any{"replicas": int64(2), "template": map[string]any{"spec": map[string]any{"containers": []any{}}}},
+		fieldSpec: map[string]any{"replicas": int64(2), "template": map[string]any{fieldSpec: map[string]any{"containers": []any{}}}},
 	}}
+	live.SetAPIVersion("apps/v1")
+	live.SetKind(kindDeployment)
+	live.SetName(webName)
+	live.SetNamespace(shopName)
 	referee := &wrestling.Referee{Window: 5 * time.Minute, Switches: 4, Skip: []string{"status"}}
 	a := boutAnswer{Rounds: []round{}, Bouts: []string{}}
 	at := morning
@@ -100,7 +104,7 @@ func bout(manifest string) (boutAnswer, error) {
 		write("argocd", func(o map[string]any) { merge(o, git.Object) })
 		at = at.Add(30 * time.Second)
 		write("hpa", func(o map[string]any) {
-			_ = unstructured.SetNestedField(o, int64(5+minute/5), "spec", "replicas")
+			_ = unstructured.SetNestedField(o, int64(5+minute/5), fieldSpec, "replicas")
 		})
 	}
 	for _, b := range referee.Bouts(at) {
@@ -111,7 +115,7 @@ func bout(manifest string) (boutAnswer, error) {
 		sort.Strings(fighters)
 		a.Bouts = append(a.Bouts, fmt.Sprintf("Deployment shop/web  %s  %s", b.Path, strings.Join(fighters, " vs ")))
 	}
-	containers, _, _ := unstructured.NestedSlice(live.Object, "spec", "template", "spec", "containers")
+	containers, _, _ := unstructured.NestedSlice(live.Object, fieldSpec, "template", fieldSpec, "containers")
 	if len(containers) > 0 {
 		c, _ := containers[0].(map[string]any)
 		a.Image, _ = c["image"].(string)
@@ -129,9 +133,8 @@ func bout(manifest string) (boutAnswer, error) {
 }
 
 func replicasOf(u *unstructured.Unstructured) int {
-	v, _, _ := unstructured.NestedFieldNoCopy(u.Object, "spec", "replicas")
-	n, _ := asInt(v)
-	return n
+	v, _, _ := unstructured.NestedFieldNoCopy(u.Object, fieldSpec, "replicas")
+	return asInt(v)
 }
 
 // challenge is a write somebody tries on the deployment.
@@ -143,6 +146,13 @@ type challenge struct {
 	Warnings []string `json:"warnings,omitempty"`
 	Right    bool     `json:"right"`
 }
+
+// The verdicts on a write.
+const (
+	allowed = "allowed"
+	refused = "refused"
+	warned  = "allowed with a warning"
+)
 
 type beltAnswer struct {
 	Writes  []challenge `json:"writes"`
@@ -160,11 +170,12 @@ func belt(policy string) (beltAnswer, error) {
 	}
 	p, err := belts.FromObject(u)
 	if err != nil {
-		return beltAnswer{}, err
+		return beltAnswer{}, shown(err)
 	}
 	deployment := func(replicas int, image string) map[string]any {
-		return map[string]any{"spec": map[string]any{"replicas": int64(replicas), "template": map[string]any{"spec": map[string]any{
-			"containers": []any{map[string]any{"name": "web", "image": image}}}}}}
+		return map[string]any{fieldSpec: map[string]any{"replicas": int64(replicas), "template": map[string]any{fieldSpec: map[string]any{
+			"containers": []any{map[string]any{"name": webName, "image": image}},
+		}}}}
 	}
 	old := deployment(3, "web:1.4")
 	const ci = "system:serviceaccount:ci:deployer"
@@ -173,18 +184,18 @@ func belt(policy string) (beltAnswer, error) {
 		who, what, want, name, manager, user string
 		new                                  map[string]any
 	}{
-		{"the autoscaler", "scales web to 6", "allowed", "web", "hpa", "system:serviceaccount:kube-system:horizontal-pod-autoscaler", deployment(6, "web:1.4")},
-		{"Argo CD", "scales web back to 2", "refused", "web", "argocd", "system:serviceaccount:argocd:controller", deployment(2, "web:1.4")},
-		{"the CI's service account", "rolls out web:1.5", "allowed", "web", "helm", ci, deployment(3, "web:1.5")},
-		{"alice with kubectl", "sets the image web:debug", "allowed with a warning", "web", "kubectl-set", "alice", deployment(3, "web:debug")},
-		{"alice with kubectl", "scales another deployment, batch, to 1", "allowed", "batch", "kubectl", "alice", deployment(1, "web:1.4")},
+		{"the autoscaler", "scales web to 6", allowed, webName, "hpa", "system:serviceaccount:kube-system:horizontal-pod-autoscaler", deployment(6, "web:1.4")},
+		{"Argo CD", "scales web back to 2", refused, webName, "argocd", "system:serviceaccount:argocd:controller", deployment(2, "web:1.4")},
+		{"the CI's service account", "rolls out web:1.5", allowed, webName, "helm", ci, deployment(3, "web:1.5")},
+		{"alice with kubectl", "sets the image web:debug", warned, webName, "kubectl-set", "alice", deployment(3, "web:debug")},
+		{"alice with kubectl", "scales another deployment, batch, to 1", allowed, "batch", "kubectl", "alice", deployment(1, "web:1.4")},
 	} {
-		v := belts.Judge([]belts.Policy{p}, belts.Write{Group: "apps", Kind: "Deployment", Namespace: "shop", Name: w.name, Manager: w.manager, User: w.user, Old: old, New: w.new})
-		c := challenge{Who: w.who, What: w.what, Verdict: "allowed", Message: v.Message, Warnings: v.Warnings}
+		v := belts.Judge([]belts.Policy{p}, belts.Write{Group: "apps", Kind: kindDeployment, Namespace: shopName, Name: w.name, Manager: w.manager, User: w.user, Old: old, New: w.new})
+		c := challenge{Who: w.who, What: w.what, Verdict: allowed, Message: v.Message, Warnings: v.Warnings}
 		if !v.Allowed {
-			c.Verdict = "refused"
+			c.Verdict = refused
 		} else if len(v.Warnings) > 0 {
-			c.Verdict = "allowed with a warning"
+			c.Verdict = warned
 		}
 		c.Right = c.Verdict == w.want
 		if !c.Right && a.Missing == "" {
@@ -209,27 +220,27 @@ func threeHundred(manifest string) (bucksAnswer, error) {
 	if err != nil {
 		return bucksAnswer{}, err
 	}
-	if u.GetKind() != "Deployment" {
-		return bucksAnswer{}, fmt.Errorf("the file has to hold a Deployment")
+	if u.GetKind() != kindDeployment {
+		return bucksAnswer{}, errors.New("the file has to hold a Deployment")
 	}
-	raw, ok, _ := unstructured.NestedMap(u.Object, "spec", "template", "spec")
+	raw, ok, _ := unstructured.NestedMap(u.Object, fieldSpec, "template", fieldSpec)
 	if !ok {
-		return bucksAnswer{}, fmt.Errorf("the deployment has no spec.template.spec")
+		return bucksAnswer{}, errors.New("the deployment has no spec.template.spec")
 	}
-	var spec v1.PodSpec
+	var spec corev1.PodSpec
 	if err := runtime.DefaultUnstructuredConverter.FromUnstructured(raw, &spec); err != nil {
 		return bucksAnswer{}, err
 	}
 	replicas := replicasOf(u)
 	if replicas < 0 || replicas > 50 {
-		return bucksAnswer{}, fmt.Errorf("replicas has to be between 0 and 50 here")
+		return bucksAnswer{}, errors.New("replicas has to be between 0 and 50 here")
 	}
 	prices := bucks.Prices{Currency: "$", CPU: 0.04, MemoryGi: 0.005}
 	const budget = 300.0
 	a := bucksAnswer{Pods: []string{}}
-	var pods []*v1.Pod
+	var pods []*corev1.Pod
 	for i := range replicas {
-		pod := &v1.Pod{ObjectMeta: metav1.ObjectMeta{Name: fmt.Sprintf("%s-%d", u.GetName(), i+1), Namespace: "shop"}, Spec: spec}
+		pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: fmt.Sprintf("%s-%d", u.GetName(), i+1), Namespace: shopName}, Spec: spec}
 		fits, why := bucks.Check(prices, budget, pods, pod)
 		if !fits {
 			a.Refused = why
@@ -268,10 +279,10 @@ func mentor(manifest string) (anikiAnswer, error) {
 	if err != nil {
 		return anikiAnswer{}, err
 	}
-	if u.GetKind() != "Deployment" || u.GetName() != "web" {
-		return anikiAnswer{}, fmt.Errorf("the manifest has to stay the deployment web")
+	if u.GetKind() != kindDeployment || u.GetName() != webName {
+		return anikiAnswer{}, errors.New("the manifest has to stay the deployment web")
 	}
-	containers, _, err := unstructured.NestedSlice(u.Object, "spec", "template", "spec", "containers")
+	containers, _, err := unstructured.NestedSlice(u.Object, fieldSpec, "template", fieldSpec, "containers")
 	if err != nil {
 		return anikiAnswer{}, err
 	}

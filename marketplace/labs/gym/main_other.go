@@ -17,6 +17,6 @@ func main() {
 		if err != nil {
 			out = err.Error()
 		}
-		fmt.Println(out)
+		fmt.Fprintln(os.Stdout, out)
 	}
 }
