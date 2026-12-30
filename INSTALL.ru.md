@@ -115,12 +115,12 @@ spec:
 kubectl -n tenant-example wait pod -l vm.kubevirt.io/name=gachinetes-demo-cp --for=condition=Ready --timeout=15m
 ```
 
-Затем подключитесь со своего компьютера через кластер Cozystack:
+Затем подключитесь со своего компьютера через кластер Cozystack. Для этого нужна программа [virtctl](https://kubevirt.io/user-guide/user_workloads/virtctl_client_tool/): команда `kubectl port-forward` не может подключиться к этим виртуальным машинам, потому что адрес пода принадлежит самой машине.
 
 ```bash
 kubectl -n tenant-example get secret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' \
   | base64 -d | sed 's#server: .*#server: https://127.0.0.1:6443#' >gachinetes.conf
-kubectl -n tenant-example port-forward service/gachinetes-demo 6443:6443
+virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 6443:6443
 ```
 
 В другом терминале дождитесь нод:
@@ -136,7 +136,7 @@ kubectl --kubeconfig gachinetes.conf get nodes
 
 ```bash
 kubectl -n tenant-example get secret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
-kubectl -n tenant-example port-forward service/gachinetes-demo-vhs 8301:80
+virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 8301:8301
 ```
 
 После этого она доступна по адресу http://127.0.0.1:8301.
@@ -271,6 +271,13 @@ helm install gachinetes-demo oci://ghcr.io/tym83/gachinetes/charts/gachinetes --
 ```
 
 [Откройте кластер](#открыть-кластер) так же, как в Cozystack, но с пространством имён `gachinetes-demo` вместо `tenant-example`. Объекты Secret и Service называются так же. [Параметры](marketplace/handbook/README.ru.md), описанные для Cozystack, — это values того же чарта.
+
+В kind виртуальные машины не могут подключиться к другим подам той же ноды, поэтому worker не присоединяется к кластеру, а `virtctl` не получает соединения. Когда обе машины запустятся, разрешите ноде отвечать на ARP-запросы за свои поды:
+
+```bash
+docker exec gachinetes-control-plane sh -c \
+  'for f in /proc/sys/net/ipv4/conf/veth*/proxy_arp; do echo 1 >"$f"; done'
+```
 
 Команда `helm uninstall gachinetes-demo --namespace gachinetes-demo` удаляет машины, кассету на их дисках и объекты Secret.
 

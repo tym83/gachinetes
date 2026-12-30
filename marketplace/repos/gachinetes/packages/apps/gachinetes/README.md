@@ -49,11 +49,11 @@ The API server compacts its store every minute here instead of every five, so th
 
 ## The VHS page
 
-The node also serves the tape as a cassette in the browser, behind a password. The Service is `gachinetes-<name>-vhs`, the user is `gachi`, and the password is in the Secret of the same name:
+The node also serves the tape as a cassette in the browser, behind a password. The Service is `gachinetes-<name>-vhs`, the user is `gachi`, and the password is in the Secret of the same name. To open it from your computer, use [virtctl](https://kubevirt.io/user-guide/user_workloads/virtctl_client_tool/); `kubectl port-forward` does not reach the machine:
 
 ```bash
 kubectl -n tenant-example get secret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
-kubectl -n tenant-example port-forward svc/gachinetes-demo-vhs 8301:80
+virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 8301:8301
 ```
 
 Set `vhs.host` to publish the page through an Ingress. Whoever has the password can read the whole tape and undelete objects as an administrator.

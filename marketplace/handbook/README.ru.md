@@ -49,11 +49,11 @@ API-сервер сжимает здесь хранилище раз в мину
 
 ### Страница VHS
 
-Нода control plane показывает кассету и в браузере, по паролю. Service называется `gachinetes-<имя>-vhs`, пользователь — `gachi`, пароль лежит в Secret с тем же именем:
+Нода control plane показывает кассету и в браузере, по паролю. Service называется `gachinetes-<имя>-vhs`, пользователь — `gachi`, пароль лежит в Secret с тем же именем. Чтобы открыть страницу со своего компьютера, воспользуйтесь [virtctl](https://kubevirt.io/user-guide/user_workloads/virtctl_client_tool/): команда `kubectl port-forward` не может подключиться к этой машине:
 
 ```bash
 kubectl -n tenant-example get secret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
-kubectl -n tenant-example port-forward svc/gachinetes-demo-vhs 8301:80
+virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 8301:8301
 ```
 
 Чтобы опубликовать страницу через Ingress, задайте `vhs.host`. Тот, кто знает пароль, может прочитать всю кассету и восстанавливать объекты с правами администратора.

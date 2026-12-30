@@ -115,12 +115,12 @@ The machine of the control plane is ready when the cluster's API answers. That t
 kubectl -n tenant-example wait pod -l vm.kubevirt.io/name=gachinetes-demo-cp --for=condition=Ready --timeout=15m
 ```
 
-Then, from your computer, through the Cozystack cluster:
+Then, from your computer, through the Cozystack cluster. This takes [virtctl](https://kubevirt.io/user-guide/user_workloads/virtctl_client_tool/): `kubectl port-forward` does not reach these virtual machines, because they have the address of their pod.
 
 ```bash
 kubectl -n tenant-example get secret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' \
   | base64 -d | sed 's#server: .*#server: https://127.0.0.1:6443#' >gachinetes.conf
-kubectl -n tenant-example port-forward service/gachinetes-demo 6443:6443
+virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 6443:6443
 ```
 
 In another terminal, wait for the nodes:
@@ -136,7 +136,7 @@ The VHS page, with the user `gachi`:
 
 ```bash
 kubectl -n tenant-example get secret gachinetes-demo-vhs -o jsonpath='{.data.password}' | base64 -d
-kubectl -n tenant-example port-forward service/gachinetes-demo-vhs 8301:80
+virtctl -n tenant-example port-forward vmi/gachinetes-demo-cp 8301:8301
 ```
 
 It is then at http://127.0.0.1:8301.
@@ -271,6 +271,13 @@ helm install gachinetes-demo oci://ghcr.io/tym83/gachinetes/charts/gachinetes --
 ```
 
 [Open the cluster](#open-the-cluster) as in Cozystack, with the namespace `gachinetes-demo` in place of `tenant-example`. The names of the Secrets and Services are the same. The [settings](marketplace/repos/gachinetes/packages/apps/gachinetes/README.md) described for Cozystack are the values of this chart.
+
+In kind the machines don't reach other pods of the same node, so the worker doesn't join and `virtctl` gets no connection. When both machines are running, let the node answer for its pods:
+
+```bash
+docker exec gachinetes-control-plane sh -c \
+  'for f in /proc/sys/net/ipv4/conf/veth*/proxy_arp; do echo 1 >"$f"; done'
+```
 
 `helm uninstall gachinetes-demo --namespace gachinetes-demo` removes the machines, the tape on them, and the Secrets.
 
