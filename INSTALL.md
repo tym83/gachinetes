@@ -109,7 +109,13 @@ Without a `storageClass`, a restart of a virtual machine erases its node. [Resta
 
 ### Open the cluster
 
-From your computer, through the Cozystack cluster:
+The machine of the control plane is ready when the cluster's API answers. That takes several minutes, most of them for downloads:
+
+```bash
+kubectl -n tenant-example wait pod -l vm.kubevirt.io/name=gachinetes-demo-cp --for=condition=Ready --timeout=15m
+```
+
+Then, from your computer, through the Cozystack cluster:
 
 ```bash
 kubectl -n tenant-example get secret gachinetes-demo-admin-kubeconfig -o jsonpath='{.data.admin\.svc}' \
@@ -117,7 +123,7 @@ kubectl -n tenant-example get secret gachinetes-demo-admin-kubeconfig -o jsonpat
 kubectl -n tenant-example port-forward service/gachinetes-demo 6443:6443
 ```
 
-In another terminal, wait for the nodes. They take several minutes, most of them for downloads:
+In another terminal, wait for the nodes:
 
 ```bash
 kubectl --kubeconfig gachinetes.conf wait node --all --for=condition=Ready --timeout=15m
