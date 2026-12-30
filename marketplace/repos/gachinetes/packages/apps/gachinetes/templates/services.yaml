@@ -1,0 +1,57 @@
+# The Kubernetes API, once the API server is ready.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "gachinetes.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.external | ternary "LoadBalancer" "ClusterIP" }}
+  selector: {{- include "gachinetes.controlPlane" . | nindent 4 }}
+  ports: [{ name: https, port: 6443, targetPort: 6443 }]
+---
+# The tape as a cassette: nginx of the control plane node asks for the password.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-vhs
+  labels: {{- include "gachinetes.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "gachinetes.controlPlane" . | nindent 4 }}
+  ports: [{ name: http, port: 80, targetPort: 8301 }]
+{{- if .Values.vhs.host }}
+{{- $platform := dig "_cluster" dict (.Values | merge dict) }}
+{{- $namespace := dig "_namespace" dict (.Values | merge dict) }}
+{{- $class := .Values.vhs.ingressClassName | default (index $namespace "ingress") }}
+{{- $wildcard := index $platform "wildcard-secret-name" }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-vhs
+  labels: {{- include "gachinetes.labels" . | nindent 4 }}
+  {{- if and .Values.vhs.tls (not $wildcard) }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ index $platform "issuer-name" | default "letsencrypt-prod" }}
+    {{- if and $class (eq (index $platform "solver" | default "http01") "http01") }}
+    acme.cert-manager.io/http01-ingress-ingressclassname: {{ $class }}
+    {{- end }}
+  {{- end }}
+spec:
+  {{- with $class }}
+  ingressClassName: {{ . | quote }}
+  {{- end }}
+  {{- if .Values.vhs.tls }}
+  tls:
+    - hosts: [{{ .Values.vhs.host | quote }}]
+      {{- if not $wildcard }}
+      secretName: {{ .Release.Name }}-vhs-tls
+      {{- end }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.vhs.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: {{ .Release.Name }}-vhs, port: { name: http } } }
+{{- end }}

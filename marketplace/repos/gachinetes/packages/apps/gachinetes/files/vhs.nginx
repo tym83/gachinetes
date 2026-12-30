@@ -1,0 +1,16 @@
+# gachictl vhs behind a password. It answers only requests to its own address,
+# against DNS rebinding, so that is the Host it is given; the password is what
+# keeps other sites out here.
+server {
+  listen 8301;
+  server_name _;
+  location = /healthz { access_log off; return 200 "ok\n"; }
+  location / {
+    auth_basic "Gachinetes VHS";
+    auth_basic_user_file /etc/nginx/gachi-vhs.htpasswd;
+    proxy_pass http://127.0.0.1:8300;
+    proxy_set_header Host 127.0.0.1:8300;
+    proxy_set_header Authorization "";
+    proxy_read_timeout 120s;
+  }
+}

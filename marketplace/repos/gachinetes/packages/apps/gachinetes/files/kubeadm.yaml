@@ -1,0 +1,46 @@
+# kubeadm's configuration of the control plane. bootstrap.sh fills in the
+# words between @ signs.
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+bootstrapTokens:
+  # Nodes may join at any time, also a worker that lost its disk.
+  - token: "@TOKEN@"
+    ttl: 0s
+localAPIEndpoint:
+  advertiseAddress: "@ADDRESS@"
+nodeRegistration:
+  criSocket: unix:///run/containerd/containerd.sock
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+kubernetesVersion: "@KUBERNETES@"
+clusterName: gachinetes
+controlPlaneEndpoint: "@API_NAME@:6443"
+# kuberoot-store in place of etcd: it keeps the history that compaction drops.
+# It listens on the loopback of the node only.
+etcd:
+  external:
+    endpoints: ["http://127.0.0.1:2379"]
+# Cozystack's own networks are 10.244.0.0/16 and 10.96.0.0/16. The same ones
+# here would hide the DNS server the nodes themselves use.
+networking:
+  podSubnet: 10.32.0.0/16
+  serviceSubnet: 10.112.0.0/16
+apiServer:
+  certSANs: [@SANS@]
+  extraArgs:
+    # The tape and the referee are reached at the addresses of their
+    # endpoints, which are the node's and not a pod's.
+    - name: enable-aggregator-routing
+      value: "true"
+    # Secrets are encrypted in the store. gachi-tape has the same key.
+    - name: encryption-provider-config
+      value: /etc/kubernetes/pki/encryption.yaml
+    # The tape starts at the first compaction, and the default is to wait
+    # five minutes for it.
+    - name: etcd-compaction-interval
+      value: 1m
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd

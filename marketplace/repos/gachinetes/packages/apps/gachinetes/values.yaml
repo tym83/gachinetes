@@ -1,0 +1,96 @@
+##
+## @section Release
+##
+
+## @param {string} version=v0.2.0 - Gachinetes release the nodes install. It comes from GitHub, and the SHA-256 checksums of everything a node downloads are recorded in this chart.
+version: v0.2.0
+
+##
+## @section Nodes
+##
+
+## @typedef {struct} ControlPlane - The node that runs the store with its tape, the API server, the scheduler and the referee.
+## @field {int} cores - vCPUs, at least 2.
+## @field {string} cpuLimit - CPU limit of the virtual machine; empty means as much as it has vCPUs.
+## @field {string} memory - Memory, at least 2Gi.
+## @field {string} memoryRequest - Memory the host sets aside for the virtual machine; empty means all of it. Less lets the machine fit on a busy host, which may then run out of memory and stop it.
+
+## @param {ControlPlane} controlPlane - The control plane node; there is one. Without a storageClass it keeps its disk only while its virtual machine instance lives: a restart of the virtual machine erases the cluster and its tape, unless tape.replicaSecret names a bucket to bring them back from.
+controlPlane:
+  cores: 2
+  cpuLimit: ""
+  memory: 4Gi
+  memoryRequest: ""
+
+## @typedef {struct} Workers - Nodes that run your workloads.
+## @field {int} replicas - Number of nodes.
+## @field {int} cores - vCPUs of each node.
+## @field {string} cpuLimit - CPU limit of each virtual machine; empty means as much as it has vCPUs.
+## @field {string} memory - Memory of each node, at least 1536Mi. A fantasy may use up to 4Gi of a node.
+## @field {string} memoryRequest - Memory the host sets aside for the virtual machine; empty means all of it. Less lets more nodes fit on a busy host, which may then run out of memory and stop some of them.
+
+## @param {Workers} workers - Worker nodes. The control plane node keeps its taint, so ordinary pods need at least one worker.
+workers:
+  replicas: 1
+  cores: 2
+  cpuLimit: ""
+  memory: 4Gi
+  memoryRequest: ""
+
+##
+## @section The tape
+##
+
+## @typedef {struct} Tape - The history of everything the cluster stores.
+## @field {string} retention - How long the tape is kept, such as 720h. Empty keeps everything.
+## @field {string} replicaSecret - Secret of this tenant that names an S3 bucket to ship the tape to: bucket (s3://BUCKET/PREFIX), s3Endpoint, s3Region, s3AccessKey, s3SecretKey, and encryptionRecipient (age public keys) or allowUnencrypted. With ageIdentity in it too, a control plane that lost its disk opens an encrypted tape and comes back by itself.
+
+## @param {Tape} tape - The tape.
+tape:
+  retention: ""
+  replicaSecret: ""
+
+##
+## @section VHS
+##
+
+## @typedef {struct} VHS - The tape as a cassette in the browser. The user is gachi, and the password is in the Secret <application>-vhs.
+## @field {string} host - Name under which it is published outside. Empty means only a Service inside the tenant.
+## @field {bool} tls - Ask cert-manager for a certificate for the host, unless the platform has a wildcard certificate. The password goes over plain HTTP without it.
+## @field {string} ingressClassName - Ingress class for the host. Empty means the tenant's own.
+
+## @param {VHS} vhs - The page of the tape. Whoever has its password reads the whole tape and undeletes objects as an administrator.
+vhs:
+  host: ""
+  tls: true
+  ingressClassName: ""
+
+##
+## @section Disks
+##
+
+## @param {string} [storageClass] - StorageClass of the nodes' persistent disks. Empty means disks that last as long as the virtual machine instance: a restart from the dashboard, an eviction or a failed host erases the node, while a reboot from inside keeps it. Set it before the first installation for a cluster whose data matters.
+storageClass: ""
+
+## @param {string} diskSize=20Gi - Disk size of each node, at least 15Gi.
+diskSize: 20Gi
+
+##
+## @section Access
+##
+
+## @param {bool} external=false - Publish the Kubernetes API outside Cozystack through a LoadBalancer Service.
+external: false
+
+## @param {string} [host] - Name or IP address by which the API is reached from outside. It is added to the certificate when the cluster is created, and admin.conf points to it.
+host: ""
+
+## @param {[]string} sshKeys - Public SSH keys for the user ubuntu on every node.
+sshKeys: []
+
+##
+## @section Node image
+##
+
+## @param {string} nodeImage - Ubuntu 24.04 containerDisk the nodes boot from.
+nodeImage: quay.io/containerdisks/ubuntu:24.04@sha256:4c3c2730d1039033e9d1a53614e4a7b1af765ba0392c6862020e95fb20900de1

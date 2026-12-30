@@ -1,0 +1,31 @@
+{{- $release := index (.Files.Get "files/releases.yaml" | fromYaml) .Values.version }}
+{{- if not $release }}{{ fail (printf "files/releases.yaml has no checksums for %s" .Values.version) }}{{ end }}
+{{- $names := list (include "gachinetes.apiName" .) .Release.Name (printf "%s.%s" .Release.Name .Release.Namespace) }}
+{{- with .Values.host }}{{ $names = append $names . }}{{ end }}
+# What every node runs at its first boot. Nothing here is secret: keys and the
+# join token are in Secrets, which the nodes get as separate disks.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-scripts
+  labels: {{- include "gachinetes.labels" . | nindent 4 }}
+data:
+  node.env: |
+    RELEASE={{ .Values.version }}
+    KUBERNETES={{ $release.kubernetes }}
+    CNI={{ $release.cni }}
+    STORE_REPOSITORY={{ regexReplaceAll "^ghcr.io/([^:]+):.*$" $release.previewImage "${1}" }}
+    {{- range $arch := list "amd64" "arm64" }}
+    {{- range $name, $sum := index $release $arch }}
+    SHA256_{{ $name }}_{{ $arch }}={{ $sum }}
+    {{- end }}
+    {{- end }}
+    API_NAME={{ include "gachinetes.apiName" . }}
+    API_NAMES="{{ join " " $names }}"
+    TAPE_RETENTION={{ .Values.tape.retention | default "0s" }}
+  {{- range $file := list "bootstrap.sh" "kubeadm.yaml" "flannel.yaml" "vhs.nginx" }}
+  {{ $file }}: {{ $.Files.Get (printf "files/%s" $file) | toJson }}
+  {{- end }}
+  {{- range $path, $_ := .Files.Glob "files/manifests/*.yaml" }}
+  {{ base $path }}: {{ $.Files.Get $path | toJson }}
+  {{- end }}

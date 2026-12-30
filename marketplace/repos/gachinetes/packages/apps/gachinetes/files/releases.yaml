@@ -1,0 +1,25 @@
+# What a node of each Gachinetes release downloads, with SHA-256 checksums.
+#
+# release:    checksums.txt of the GitHub release.
+# store:      the image layer of ghcr.io/tym83/gachinetes/gachi-fantasy-preview:<version>
+#             that holds kuberoot-store. A layer is named by its checksum, and
+#             kuberoot publishes the store nowhere else.
+# kubernetes: the version the release is built and tested with, from dl.k8s.io.
+v0.2.0:
+  kubernetes: v1.37.2
+  cni: v1.9.1
+  previewImage: ghcr.io/tym83/gachinetes/gachi-fantasy-preview:v0.2.0@sha256:0b15e5b875632b903a20de24178a428c92ecb85a01b5bd4a687348409831df77
+  amd64:
+    release: ee02bdab9bd37d3c148060b6ff41c5704746ce37619b54d1e4cb820054245a33
+    store: ac2d2efec98bb17df6494e1ebb0c30cd788aae9478c04957060d43325620bb4a
+    kubelet: a0e0c4baca9d7e1e0a674359f1615b562a1091dc414c6f7a6094ec23aa2cbe59
+    kubeadm: e621beed70d51a71d283d67c6a5fd6db93e641dfe2213883128200d9e52a937b
+    kubectl: c04487523e7aa7d1493f7808174c899db93d7a9cf57531420cd76b9bd415f8f4
+    cni: b98f74a0f8522f0a83867178729c1aa70f2158f90c45a2ca8fa791db1c76b303
+  arm64:
+    release: 002f75e7506e30c49df5a599070295c152ece97412c901a5b377fa40e6520bf5
+    store: b8f4e82c1a56ad40f4afd027f6b9796c323a05d90fbbeb972cc201be572868d8
+    kubelet: de19336829ed3d3e0dea00bd22663f82e0f6709ded074879854a709e914cdaf6
+    kubeadm: 9607a9010951383304662012e4ca1d6f6a86afa298bcdb82cad855c5b87a67c8
+    kubectl: fcc16f63186659d9722014b7e02d5fdd2d4e669cb8c0ab66365d7d3b8ba03509
+    cni: 56171987d3947707c3563db2f4001bccaf50fd63468611b9f3cbecb1375ee7ec
