@@ -1,0 +1,11 @@
+# The gachinetes-gym application fills these in; its schema describes them.
+referee:
+  window: 5m
+  switches: 4
+scheduler: true
+leather: true
+images:
+  # Published by release.yaml of the repository.
+  referee: ghcr.io/tym83/gachinetes/gachi-referee:v0.2.0
+  # The program of the same release, put into an image by publish.yml.
+  scheduler: ghcr.io/tym83/gachinetes/gachi-scheduler:v0.2.0

@@ -1,0 +1,12 @@
+{{- /* The manifests of deploy/, with the published image and the order's window. */ -}}
+{{- $manifests := .Files.Get "files/referee.yaml" }}
+{{- $image := "ghcr.io/tym83/gachinetes/gachi-referee:dev" }}
+{{- $args := "args: [--listen=:9443]" }}
+{{- if not (and (contains $image $manifests) (contains $args $manifests)) }}
+{{- fail "deploy/referee.yaml changed: its image or its arguments are not where this chart looks for them" }}
+{{- end }}
+{{ $manifests | replace $image .Values.images.referee | replace $args (printf "args: [--listen=:9443, --window=%s, --switches=%d]" .Values.referee.window (int .Values.referee.switches)) }}
+{{- if .Values.leather }}
+---
+{{ .Files.Get "files/leather.yaml" }}
+{{- end }}

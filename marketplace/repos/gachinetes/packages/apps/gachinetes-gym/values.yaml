@@ -1,0 +1,35 @@
+##
+## @section Cluster
+##
+
+## @param {string} cluster - Name of a Kubernetes cluster in this tenant, as the dashboard shows it. One gym fits into a cluster. Required.
+cluster: ""
+
+##
+## @section Rules
+##
+
+## @typedef {struct} Referee - When a fight over a field is a bout.
+## @field {string} window - How long the referee remembers who wrote a field, such as 5m or 90s.
+## @field {int} switches - How many times a field has to change hands within the window.
+
+## @param {Referee} referee - The referee of field managers. He also holds the belts, budgets, contracts and training plans.
+referee:
+  window: 5m
+  switches: 4
+
+## @param {bool} scheduler=true - Run gachi-scheduler beside the cluster's own scheduler. It places the pods that ask for it with schedulerName gachi-scheduler. It needs Kubernetes v1.34 or later.
+scheduler: true
+
+## @param {bool} leather=true - Install the admission policy that keeps pods off the host in namespaces labelled gym.gachinetes.dev/leather=on.
+leather: true
+
+##
+## @section Chart of the gym
+##
+
+## @param {string} artifactPrefix=gachinetes-apps-default - Common prefix of the artifact names of this repository. It changes only if the repository is connected under another name.
+artifactPrefix: gachinetes-apps-default
+
+## @param {string} artifactNamespace=cozy-system - Namespace of the artifacts.
+artifactNamespace: cozy-system

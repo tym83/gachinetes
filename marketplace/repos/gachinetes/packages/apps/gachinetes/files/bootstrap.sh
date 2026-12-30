@@ -234,7 +234,9 @@ start_cluster() {
   start_store
   place_keys
   write_config "${scripts}/kubeadm.yaml"
-  kubeadm init --config /run/kubeadm.yaml --skip-token-print
+  # kubeadm asks etcd for its version over HTTP, and kuberoot-store speaks
+  # only gRPC there.
+  kubeadm init --config /run/kubeadm.yaml --skip-token-print --ignore-preflight-errors=ExternalEtcdVersion
 }
 
 join_cluster() {
