@@ -68,6 +68,7 @@ func (d document) Lang() string {
 // documents are the handbook, in reading order.
 var documents = []document{
 	{"README.md", "index.html", "Gachinetes"},
+	{"INSTALL.md", "install.html", "Installation"},
 	{"marketplace/repos/gachinetes/packages/apps/gachinetes/README.md", "cozystack.html", "A cluster in Cozystack"},
 	{"marketplace/repos/gachinetes/packages/apps/gachinetes-gym/README.md", "cozystack-gym.html", "The gym in a cluster you have"},
 	{"docs/design.md", "design.html", "Design"},

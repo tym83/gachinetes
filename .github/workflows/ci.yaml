@@ -97,7 +97,7 @@ jobs:
           cache-dependency-path: |
             go.sum
             scheduler/go.sum
-      - run: make -C marketplace check test
+      - run: make -C marketplace check
       - run: go test ./...
         working-directory: marketplace/site
       - name: Validate with Cozystack's own tool

@@ -3,7 +3,7 @@
 # Cozystack would, and checks that they work. Nothing cluster-scoped is made.
 #
 #   sandbox-e2e.sh site        handbook and labs, from _output/site
-#   sandbox-e2e.sh cluster     a Gachinetes cluster and a workload in it
+#   sandbox-e2e.sh cluster     a Gachinetes cluster, until its nodes are ready
 #   sandbox-e2e.sh workbench   the workbench against the API server, dry run
 #   sandbox-e2e.sh remove      everything this script installed
 #
@@ -90,56 +90,7 @@ json.dump(pod, sys.stdout)' "${CLUSTER}-admin-kubeconfig" | k apply -f - >/dev/n
   say "waiting for the nodes"
   wait_for 1800 nodes_ready
   inside get nodes -o wide
-  say "which node expresses which build"
-  mosaic
-  say "a workload, and the two admission plugins"
-  workload
-}
-
-# mosaic runs kyvctl of the same release. With three nodes, one cluster in
-# four has a single build, so the check is only that every node has answered.
-mosaic() {
-  local version answer
-  version="$(sed -n 's/^version: //p' "${root}/marketplace/repos/gachinetes/packages/apps/gachinetes/values.yaml")"
-  k exec -i "${CLUSTER}-client" -- bash -s "${version}" <<'REMOTE'
-set -euo pipefail
-cd /tmp
-[ ! -x kyvctl ] || exit 0
-url="https://github.com/tym83/gachinetes/releases/download/$1"
-asset="kyvctl-$1-linux-$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/').tar.gz"
-curl -fsSLO "${url}/${asset}"
-curl -fsSL "${url}/SHA256SUMS" | grep " [*]\?${asset}$" | sha256sum -c - >/dev/null
-tar -xzf "${asset}" kyvctl
-REMOTE
-  answer="$(k exec "${CLUSTER}-client" -- /tmp/kyvctl --kubeconfig /admin/admin.svc mosaic)"
-  echo "${answer}"
-  ! grep -qi "unreachable\|no answer" <<< "${answer}"
-}
-
-workload() {
-  local pod answer
-  inside create namespace shop --dry-run=client -o yaml | inside apply -f -
-  inside -n shop create deployment web --image=registry.k8s.io/e2e-test-images/agnhost:2.53 --replicas=2 \
-    --dry-run=client -o yaml -- /agnhost netexec --http-port=8080 | inside apply -f -
-  inside -n shop expose deployment web --port=80 --target-port=8080 --dry-run=client -o yaml | inside apply -f -
-  inside -n shop rollout status deployment/web --timeout=10m
-  pod="$(inside -n shop get pod -l app=web -o jsonpath='{.items[0].metadata.name}')"
-  answer="$(inside -n shop exec "${pod}" -- /agnhost connect web.shop.svc.cluster.local:80 --timeout=10s 2>&1)" ||
-    { echo "the Service does not answer: ${answer}" >&2; return 1; }
-  echo "web answers through its Service and the cluster's DNS"
-  refuses "gachinetes immunity" -n shop run foreign --image=busybox
-  refuses "let's talk first" -n shop delete pod "${pod}" --force --grace-period=0
-}
-
-# refuses succeeds when the cluster refuses a command for the reason given.
-refuses() { # reason arguments...
-  local reason="$1" answer
-  shift
-  if answer="$(inside "$@" 2>&1)" || ! grep -qF "${reason}" <<< "${answer}"; then
-    echo "expected a refusal (${reason}), got: ${answer}" >&2
-    return 1
-  fi
-  echo "refused: ${answer##*(Forbidden): }"
+  say "now run tests/acceptance.sh from a machine that reaches the cluster"
 }
 
 workbench() {

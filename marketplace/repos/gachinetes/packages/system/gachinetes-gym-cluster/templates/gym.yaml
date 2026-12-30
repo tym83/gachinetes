@@ -10,3 +10,10 @@
 ---
 {{ .Files.Get "files/leather.yaml" }}
 {{- end }}
+---
+# The referee fills in the webhooks as belts, budgets and contracts appear.
+# The object is here so that removing the release removes it too.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: gachinetes-belts

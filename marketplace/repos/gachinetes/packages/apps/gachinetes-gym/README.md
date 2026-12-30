@@ -28,4 +28,4 @@ The tape, `undelete`, and the fantasies need a store that keeps its history. The
 
 gachi-scheduler is built from Kubernetes 1.37 and needs a cluster of version 1.34 or later. On an older cluster set `scheduler: false`; the rest works there.
 
-Removing the application removes the referee, the scheduler, and the webhooks. The custom resource definitions, and the bouts, policies, and budgets in them, stay in the cluster.
+Removing the application removes the referee, the scheduler, the policies, and the webhooks. The custom resource definitions, and the bouts, policies, and budgets in them, stay in the cluster.

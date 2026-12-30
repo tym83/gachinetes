@@ -161,7 +161,7 @@ jobs:
           go-version-file: marketplace/site/go.mod
           cache: false
       - name: Checks
-        run: make -C marketplace check test
+        run: make -C marketplace check
       - name: The copy to publish, with the images pinned by their digests
         env:
           DIGEST: ${{ needs.site.outputs.digest }}

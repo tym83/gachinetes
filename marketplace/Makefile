@@ -1,19 +1,17 @@
 # The Gachinetes catalog for Cozystack. See README.md.
 COZYPKG ?= cozypkg
 
-.PHONY: check validate gen test site lab-test
+.PHONY: check validate gen site lab-test
 
 check:            ## the catalog's own checks, mistakes included
 	python3 tools/check.py
+	shellcheck --severity=warning tools/*.sh tests/*.sh scheduler/*.sh labs/*.sh labs/tests/*.sh repos/gachinetes/packages/apps/gachinetes/files/bootstrap.sh
 
 validate:         ## Cozystack's validator
 	$(COZYPKG) validate repos/gachinetes
 
 gen:              ## catalog entries from the charts
 	python3 tools/gen-appdefs.py repos/gachinetes/packages/system/gachinetes-rd
-
-test:             ## the scripts that run on a node
-	python3 -m unittest discover -s tests
 
 site:             ## handbook and labs, in _output/site
 	labs/build.sh all

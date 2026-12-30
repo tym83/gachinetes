@@ -218,6 +218,30 @@ def index(root):
         need(image.endswith(":" + entry["version"]), f"{app} uses {image}, the entry is {entry['version']}")
 
 
+def install(root):
+    """INSTALL.md names the versions that are released, and the charts have the catalog's."""
+    text = (root / "../INSTALL.md").resolve().read_text(encoding="utf-8")
+    version = load(root / INDEX)["version"]
+    release = load(root / APPS / "gachinetes/values.yaml")["version"]
+    want = {
+        r"gachinetes/catalog:(\S+)": {version},
+        r"--version (\S+)": {version.lstrip("v")},
+        r"gachinetes/releases/download/([^/\s]+)/": {release},
+        r"gachinetes_(v[\d.]+)_linux": {release},
+        r"cmd/gachictl@([v\d.]+)": {release},
+    }
+    for pattern, versions in want.items():
+        found = set(re.findall(pattern, text))
+        need(found == versions, f"INSTALL.md has {sorted(found)} where {sorted(versions)} is released ({pattern})")
+    published = re.search(r"^for chart in (.+); do$", (root / "tools/push-charts.sh").read_text(encoding="utf-8"), re.M)
+    charts = [root / "repos/gachinetes/packages" / path for path in published.group(1).split()]
+    for chart in charts:
+        found = load(chart / "Chart.yaml")["version"]
+        need(found == version.lstrip("v"), f"the chart {chart.name} is {found}, the catalog is {version}")
+    for name in re.findall(r"gachinetes/charts/(\S+)", text):
+        need(name in {c.name for c in charts}, f"INSTALL.md installs {name}, which is not published")
+
+
 def sites(root):
     """The handbook and the labs share their templates."""
     def templates(app):
@@ -279,6 +303,11 @@ CHECKS = {
         replace(INDEX, "homepage:", "home:"),
         replace(INDEX, "version: v", "version: v1"),
     ],
+    install: [
+        replace("../INSTALL.md", "gachinetes/catalog:v", "gachinetes/catalog:v9"),
+        replace("../INSTALL.md", "cmd/gachictl@v", "cmd/gachictl@v9"),
+        replace("repos/gachinetes/packages/apps/gachinetes-lab/Chart.yaml", "version: 0", "version: 9"),
+    ],
     sites: [
         replace(f"{APPS}/gachinetes-lab/templates/nginx.yaml", "worker_processes 1", "worker_processes auto"),
     ],
@@ -290,6 +319,7 @@ def noticed(check, mutate) -> str:
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp) / "marketplace"
         shutil.copytree(MARKETPLACE, root, ignore=shutil.ignore_patterns("node_modules", "labs", "site"))
+        shutil.copy(MARKETPLACE.parent / "INSTALL.md", tmp)
         mutate(root)
         try:
             check(root)

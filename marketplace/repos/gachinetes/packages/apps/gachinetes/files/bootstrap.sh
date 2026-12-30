@@ -218,7 +218,7 @@ place_keys() {
 
 write_config() { # template
   local sans name
-  sans="\"${own}\""
+  sans="\"${own}\", \"127.0.0.1\"" # port-forward
   for name in ${API_NAMES}; do sans="${sans}, \"${name}\""; done
   (
     umask 077
