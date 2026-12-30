@@ -3,7 +3,7 @@ name: gachinetes-handbook
 description: The documentation of Gachinetes and its design
 icon: /logos/gachinetes-handbook.svg
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.1.1
+appVersion: "0.1.1"
 annotations:
   cozystack.gachinetes.dev/start: /handbook/

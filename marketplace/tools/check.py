@@ -283,7 +283,7 @@ CHECKS = {
         replace(f"{APPS}/gachinetes-workbench/templates/releases.yaml", '"storageClass" $v', '"storageclass" $v'),
     ],
     gym: [
-        replace(f"{APPS}/gachinetes-gym/templates/release.yaml", "-gachinetes-gym-cluster\n", "-gachinetes-gym\n"),
+        replace(f"{APPS}/gachinetes-gym/templates/release.yaml", "-gachinetes-gym-cluster\"", "-gachinetes-gym\""),
         replace("repos/gachinetes/packages/system/gachinetes-gym-cluster/templates/gym.yaml", "--window=%s", "--windows=%s"),
         replace("repos/gachinetes/packages/system/gachinetes-gym-cluster/templates/scheduler.yaml", "<1.34.0-0", "<1.30.0-0"),
         replace("repos/gachinetes/packages/system/gachinetes-gym-cluster/files/referee.yaml", "  resources: [validatingwebhookconfigurations]\n  verbs: [create]", "  resources: [validatingwebhookconfigurations]\n  verbs: [list]"),

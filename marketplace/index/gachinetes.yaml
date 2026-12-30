@@ -2,7 +2,7 @@
 # (cmd/cozypkg/cmd/index.go).
 name: gachinetes
 ociRef: oci://ghcr.io/tym83/gachinetes/catalog
-version: v0.1.0
+version: v0.1.1
 description: Kubernetes that keeps its history on tape, with a referee for controller fights, a handbook and browser labs
 homepage: https://github.com/tym83/gachinetes
 maintainer: tym83

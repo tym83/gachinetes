@@ -24,7 +24,7 @@ spec:
           registry:
             url: {{ printf "docker://%s" $v.nodeImage | quote }}
         storage:
-          storageClassName: {{ $v.storageClass }}
+          storageClassName: {{ $v.storageClass | quote }}
           resources:
             requests:
               storage: {{ $v.diskSize }}

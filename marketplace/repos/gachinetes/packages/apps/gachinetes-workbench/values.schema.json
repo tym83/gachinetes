@@ -17,6 +17,7 @@
       "maximum": 50
     },
     "storageClass": {
+      "pattern": "^([a-z0-9]([-a-z0-9.]*[a-z0-9])?)?$",
       "type": "string",
       "default": "",
       "description": "StorageClass of the nodes' persistent disks. Empty means that a node loses its disk, the store included, whenever its virtual machine restarts."
@@ -57,12 +58,14 @@
       "description": "Ingress class for the names. Empty means the tenant's own."
     },
     "artifactPrefix": {
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
       "type": "string",
       "default": "gachinetes-apps-default",
       "description": "Common prefix of the artifact names of this repository. It changes only if the repository is connected under another name.",
       "minLength": 1
     },
     "artifactNamespace": {
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
       "type": "string",
       "default": "cozy-system",
       "description": "Namespace of the artifacts.",

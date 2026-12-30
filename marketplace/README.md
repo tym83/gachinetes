@@ -19,6 +19,6 @@ Cozystack is a platform for building clouds, and its tenants order applications 
 ## Release
 
 1. Set the version in `index/gachinetes.yaml`, in the charts, in the site image that two of them name, and in `INSTALL.md`; `make check` compares them.
-2. Merge, and push the tag: `git tag catalog-v0.1.0 && git push origin catalog-v0.1.0`.
-3. Run `gh workflow run publish.yml --ref main -f version=v0.1.0`. It builds the images for amd64 and arm64, publishes them, the catalog, and the charts, and signs each of them.
+2. Merge, and push the tag: `git tag catalog-v0.1.1 && git push origin catalog-v0.1.1`.
+3. Run `gh workflow run publish.yml --ref main -f version=v0.1.1`. It builds the images for amd64 and arm64, publishes them, the catalog, and the charts, and signs each of them.
 4. After the first release, make the new packages public: `site`, `gachi-scheduler`, `catalog`, and the four under `charts/`.
