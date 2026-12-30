@@ -334,7 +334,9 @@ kubectl -n gachinetes-demo delete vmi --all
 kubectl -n gym get events --field-selector reason=FailedScheduling
 ```
 
-**`tape.gachinetes.dev: the server is currently unable to handle the request`, or no such resource.** Right after the cluster starts or comes back from a bucket, the tape's own API needs a minute or two. In a cluster that Gachinetes didn't make there is no tape at all.
+**`the tape (tape.gachinetes.dev): the server is currently unable to handle the request`.** Right after the cluster starts or comes back from a bucket, the tape's own API needs a minute or two.
+
+**`the tape (tape.gachinetes.dev): the server could not find the requested resource`.** This cluster has no tape. Only a cluster made by the Gachinetes application has one.
 
 **`undelete` finds nothing.** The object was deleted before the tape began or after its retention ended. This shows the range:
 

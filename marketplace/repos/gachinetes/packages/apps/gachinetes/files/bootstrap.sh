@@ -54,7 +54,8 @@ fetch() { # url sha256 file curl-arguments...
   shift 3
   if echo "${sum}  ${file}" | sha256sum --check --quiet >/dev/null 2>&1; then return 0; fi
   say "downloading ${url}"
-  curl -fsSL --retry 5 --retry-all-errors -o "${file}.part" "$@" "${url}"
+  # A connection that has stopped carrying data is given up and tried again.
+  curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 --speed-limit 1024 --speed-time 60 -o "${file}.part" "$@" "${url}"
   echo "${sum}  ${file}.part" | sha256sum --check --quiet || die "${url} is not the file the chart was made for"
   mv "${file}.part" "${file}"
 }
