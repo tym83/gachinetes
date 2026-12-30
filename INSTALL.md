@@ -239,7 +239,34 @@ kubectl -n gachinetes-docs port-forward service/gachinetes-lab 8080:80
 
 The labs are then at http://127.0.0.1:8080/lab/. The handbook opens the same way from `service/gachinetes-handbook`, at `/handbook/`.
 
-@@KUBEVIRT@@
+### A whole Gachinetes cluster
+
+This needs KubeVirt in the cluster, and nodes that offer `/dev/kvm`. If you have no KubeVirt yet:
+
+```bash
+kubectl apply --server-side -f https://github.com/kubevirt/kubevirt/releases/download/v1.10.0/kubevirt-operator.yaml
+kubectl apply --server-side -f https://github.com/kubevirt/kubevirt/releases/download/v1.10.0/kubevirt-cr.yaml
+kubectl -n kubevirt wait kubevirt kubevirt --for=condition=Available --timeout=10m
+```
+
+On Kubernetes older than 1.35, also turn off the image volumes of this KubeVirt release, because those clusters don't offer them:
+
+```bash
+kubectl -n kubevirt patch kubevirt kubevirt --type merge \
+  -p '{"spec":{"configuration":{"developerConfiguration":{"disabledFeatureGates":["ImageVolume"]}}}}'
+```
+
+Then order the cluster. These are the smallest sizes that work; leave out the last three settings for the defaults:
+
+```bash
+helm install gachinetes-demo oci://ghcr.io/tym83/gachinetes/charts/gachinetes --version 0.1.0 \
+  --namespace gachinetes-demo --create-namespace \
+  --set controlPlane.memory=2Gi --set workers.memory=1536Mi --set workers.cores=1
+```
+
+[Open the cluster](#open-the-cluster) as in Cozystack, with the namespace `gachinetes-demo` in place of `tenant-example`. The names of the Secrets and Services are the same. The [settings](marketplace/repos/gachinetes/packages/apps/gachinetes/README.md) described for Cozystack are the values of this chart.
+
+`helm uninstall gachinetes-demo --namespace gachinetes-demo` removes the machines, the tape on them, and the Secrets.
 
 ## On your own computer
 
@@ -277,20 +304,34 @@ kubectl -n tenant-example get events --field-selector type=Warning
 
 Order smaller nodes, free some of the quota, or ask the administrator for more.
 
-**The nodes don't arrive.** Read the installation log on the control plane. This needs your public key in `sshKeys` from the time you ordered the cluster, and [virtctl](https://kubevirt.io/user-guide/user_workloads/virtctl_client_tool/):
+**The nodes don't arrive.** Read the installation log of the control plane, and then of the worker, `gachinetes-demo-worker-0`:
+
+```bash
+kubectl -n tenant-example logs -l vm.kubevirt.io/name=gachinetes-demo-cp -c guest-console-log --tail=-1 | grep gachinetes-bootstrap
+```
+
+If the platform has turned the console log off, there is no such container. Then use [virtctl](https://kubevirt.io/user-guide/user_workloads/virtctl_client_tool/), with your public key in `sshKeys` from the time you ordered the cluster:
 
 ```bash
 virtctl -n tenant-example ssh ubuntu@vmi/gachinetes-demo-cp -c 'journalctl -u gachinetes-bootstrap'
 ```
 
-A failed installation is tried again until it succeeds. The usual reason is that the machine can't reach `dl.k8s.io`, `pkgs.k8s.io`, or `github.com`.
+A failed installation is tried again until it succeeds. The machines download from `archive.ubuntu.com`, `dl.k8s.io`, `github.com`, and `ghcr.io`; the log names the address that didn't answer.
+
+**`metadata.annotations: Too long` while installing KubeVirt.** Its resource definition is too large for a plain `kubectl apply`. Use `--server-side`, as above.
+
+**A virtual machine stays `Scheduled`, with `failed to find disk file from ImageVolume` in its events.** KubeVirt uses a feature that the cluster has turned off. Turn it off in KubeVirt too, as above, and delete the instances; they are created again:
+
+```bash
+kubectl -n gachinetes-demo delete vmi --all
+```
 
 **`gachi-scheduler needs Kubernetes v1.34 or later`.** Helm stops with this message on an older cluster. Set `scheduler=false`.
 
-**A pod of a tag team stays `Pending`.** That is the scheduler's answer when the whole team doesn't fit. Its events say how many of the team there is room for:
+**A pod of a tag team stays `Pending`.** The team goes in only when all of it fits. The events show whether members are missing or the nodes have no room:
 
 ```bash
-kubectl -n gym describe pod <pod>
+kubectl -n gym get events --field-selector reason=FailedScheduling
 ```
 
 **`tape.gachinetes.dev: the server is currently unable to handle the request`, or no such resource.** Right after the cluster starts or comes back from a bucket, the tape's own API needs a minute or two. In a cluster that Gachinetes didn't make there is no tape at all.

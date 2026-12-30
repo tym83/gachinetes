@@ -86,7 +86,13 @@ Without `ageIdentity` in the Secret the node can't open an encrypted tape by its
 
 ## If a node does not arrive
 
-Read its installation log. Put your public key in `sshKeys` when you create the cluster, then:
+Read its installation log:
+
+```bash
+kubectl -n tenant-example logs -l vm.kubevirt.io/name=gachinetes-demo-cp -c guest-console-log --tail=-1 | grep gachinetes-bootstrap
+```
+
+If the platform has turned the console log off, put your public key in `sshKeys` when you create the cluster, then:
 
 ```bash
 virtctl -n tenant-example ssh ubuntu@vmi/gachinetes-demo-cp -c 'journalctl -u gachinetes-bootstrap'
