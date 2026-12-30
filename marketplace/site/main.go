@@ -73,6 +73,8 @@ var documents = []document{
 	{"marketplace/repos/gachinetes/packages/apps/gachinetes-gym/README.md", "cozystack-gym.html", "The gym in a cluster you have"},
 	{"docs/design.md", "design.html", "Design"},
 	{"docs/design.ru.md", "design.ru.html", "Design (на русском)"},
+	{"INSTALL.ru.md", "install.ru.html", "Installation (на русском)"},
+	{"marketplace/handbook/README.ru.md", "cozystack.ru.html", "Applications in Cozystack (на русском)"},
 }
 
 type heading struct {
