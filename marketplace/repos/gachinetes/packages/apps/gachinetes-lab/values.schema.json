@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "gachinetes-lab",
+  "type": "object",
+  "$comment": "The root is open on purpose: Cozystack adds its own keys, _cluster and _namespace, to the values of every application.",
+  "properties": {
+    "replicas": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 1,
+      "description": "Number of replicas."
+    },
+    "host": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)?$",
+      "default": "",
+      "description": "Name under which it is published outside. Empty means only a Service inside the cluster."
+    },
+    "tls": {
+      "type": "boolean",
+      "default": true,
+      "description": "Ask cert-manager for a certificate for the host, unless the platform has a wildcard certificate."
+    },
+    "ingressClassName": {
+      "type": "string",
+      "default": "",
+      "description": "Ingress class for the host. Empty means the tenant's own."
+    },
+    "image": {
+      "type": "string",
+      "minLength": 1,
+      "default": "ghcr.io/tym83/gachinetes/site:v0.1.0",
+      "description": "Image with the handbook and the labs."
+    }
+  }
+}

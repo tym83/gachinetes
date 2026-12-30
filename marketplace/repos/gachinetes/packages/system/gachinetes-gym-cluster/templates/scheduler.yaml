@@ -1,0 +1,102 @@
+{{- if .Values.scheduler }}
+{{- if semverCompare "<1.34.0-0" .Capabilities.KubeVersion.Version }}
+{{- fail (printf "gachi-scheduler needs Kubernetes v1.34 or later, and the cluster is %s; set scheduler to false" .Capabilities.KubeVersion.Version) }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gachi-scheduler
+  namespace: {{ .Release.Namespace }}
+---
+# The rights of the cluster's own scheduler.
+{{- range $role := list "system:kube-scheduler" "system:volume-scheduler" }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: gachi-scheduler:{{ trimPrefix "system:" $role }}
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: "{{ $role }}" }
+subjects:
+  - { kind: ServiceAccount, name: gachi-scheduler, namespace: {{ $.Release.Namespace }} }
+---
+{{- end }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gachi-scheduler:auth-reader
+  namespace: kube-system
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: extension-apiserver-authentication-reader }
+subjects:
+  - { kind: ServiceAccount, name: gachi-scheduler, namespace: {{ .Release.Namespace }} }
+---
+# The rules of scheduler/config.yaml, under a name of their own: pods that do
+# not ask for this scheduler stay with the cluster's.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gachi-scheduler
+  namespace: {{ .Release.Namespace }}
+data:
+  config.yaml: |
+    apiVersion: kubescheduler.config.k8s.io/v1
+    kind: KubeSchedulerConfiguration
+    leaderElection: { leaderElect: false }
+    profiles:
+      - schedulerName: gachi-scheduler
+        plugins:
+          preFilter: { enabled: [{ name: TagTeam }] }
+          filter: { enabled: [{ name: WeightClass }] }
+          permit: { enabled: [{ name: TagTeam }] }
+          score: { enabled: [{ name: BoyNextDoor, weight: 5 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gachi-scheduler
+  namespace: {{ .Release.Namespace }}
+spec:
+  # One: members of a tag team wait in its memory.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: gachi-scheduler }
+  template:
+    metadata:
+      labels: { app: gachi-scheduler }
+    spec:
+      serviceAccountName: gachi-scheduler
+      priorityClassName: system-cluster-critical
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: gachi-scheduler
+          image: {{ .Values.images.scheduler | quote }}
+          args:
+            - --config=/etc/gachi-scheduler/config.yaml
+            - --secure-port=10259
+            {{- if semverCompare "<1.37.0-0" .Capabilities.KubeVersion.Version }}
+            {{- /* The program is built from 1.37. An older API server refuses
+                 it this resource, and it would never become ready. */}}
+            - --feature-gates=DRADeviceTaintRules=false
+            {{- end }}
+          ports: [{ name: https, containerPort: 10259 }]
+          readinessProbe:
+            httpGet: { path: /readyz, port: https, scheme: HTTPS }
+          livenessProbe:
+            httpGet: { path: /healthz, port: https, scheme: HTTPS }
+            initialDelaySeconds: 15
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: config, mountPath: /etc/gachi-scheduler, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: config, configMap: { name: gachi-scheduler } }
+        - { name: tmp, emptyDir: { sizeLimit: 16Mi } }
+{{- end }}

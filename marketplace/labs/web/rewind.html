@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewind and undelete · Gachinetes labs</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="rewind.js"></script>
+</head>
+<body>
+<nav aria-label="Site"><a href="./">All labs</a><a href="../handbook/">Handbook</a></nav>
+<main>
+<h1>Rewind and undelete</h1>
+<p>Every write of a Gachinetes cluster stays on the tape. Here the shop had a morning like this: at 09:00 it was installed, at 09:20 somebody changed its configuration, and at 09:40 somebody deleted its namespace. It is 09:45 on 11 January 2027 in this cluster, and all times are UTC.</p>
+<p><strong>Goal:</strong> the namespace <code>shop</code> runs again, and its configmap <code>app</code> holds what it held at 09:10.</p>
+<ol>
+<li>See that <code>kubectl get pods -n shop</code> finds nothing, and what the graveyard holds: <code>gachictl graveyard -n shop</code>.</li>
+<li>Bring the namespace back: <code>gachictl undelete ns/shop</code>. With <code>--dry-run</code> it only shows the plan. Notice what it leaves to the controllers.</li>
+<li>An object comes back with its last value, so the bad change came back too. Read the older value with <code>gachictl get cm/app -n shop --at 2027-01-11T09:10:00Z -o yaml</code>, write it into the file below and apply it with <code>kubectl apply -f app.yaml</code>.</li>
+</ol>
+<h2>Terminal</h2>
+<div id="out" class="console" tabindex="0" role="log" aria-label="Output"></div>
+<form id="terminal" class="row"><label for="command">$</label><input type="text" id="command" placeholder="gachictl graveyard -n shop" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go"><button data-wait disabled>Run</button></form>
+<label for="file">app.yaml</label>
+<textarea id="file" class="short" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="row"><button type="button" id="reset" data-wait disabled>Start over</button></div>
+<h2>Check</h2>
+<button type="button" id="check" class="main" data-wait disabled>Check my work</button>
+<p id="verdict" role="status">Loading the lab…</p>
+<p><a href="bout.html">Next: The bout</a></p>
+</main>
+</body>
+</html>

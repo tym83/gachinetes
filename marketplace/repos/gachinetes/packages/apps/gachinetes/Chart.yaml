@@ -1,0 +1,7 @@
+apiVersion: v2
+name: gachinetes
+description: A Kubernetes cluster that keeps its history on tape, on virtual machines of the tenant
+icon: /logos/gachinetes.svg
+type: application
+version: 0.1.0
+appVersion: "0.2.0"

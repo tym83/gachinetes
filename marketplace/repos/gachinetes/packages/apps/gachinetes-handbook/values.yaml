@@ -1,0 +1,22 @@
+##
+## @section Serving
+##
+
+## @param {int} replicas=1 - Number of replicas.
+replicas: 1
+
+## @param {string} [host] - Name under which it is published outside. Empty means only a Service inside the cluster.
+host: ""
+
+## @param {bool} tls=true - Ask cert-manager for a certificate for the host, unless the platform has a wildcard certificate.
+tls: true
+
+## @param {string} [ingressClassName] - Ingress class for the host. Empty means the tenant's own.
+ingressClassName: ""
+
+##
+## @section Image
+##
+
+## @param {string} image - Image with the handbook and the labs.
+image: ghcr.io/tym83/gachinetes/site:v0.1.0

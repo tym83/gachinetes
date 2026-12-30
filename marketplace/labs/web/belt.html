@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The belt · Gachinetes labs</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="belt.js"></script>
+</head>
+<body>
+<nav aria-label="Site"><a href="./">All labs</a><a href="../handbook/">Handbook</a></nav>
+<main>
+<h1>The belt</h1>
+<p>A belt names a field of an object and who holds it. A write by anybody else is refused, or goes through with a warning if the belt has <code>action: Warn</code>. A holder is a field manager (<code>managers</code>), a user (<code>users</code>) or a group (<code>groups</code>).</p>
+<p><strong>Goal:</strong> in the deployment <code>web</code></p>
+<ol>
+<li>only the autoscaler, whose field manager is <code>hpa</code>, changes <code>spec.replicas</code>;</li>
+<li>anybody may change <code>spec.template.spec.containers</code>, and everybody except the user <code>system:serviceaccount:ci:deployer</code> gets a warning;</li>
+<li>other deployments of the namespace stay out of it.</li>
+</ol>
+<p>“Try the writes” sends five writes past your policy.</p>
+<label for="file">The policy</label>
+<textarea id="file" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="row"><button type="button" id="try" data-wait disabled>Try the writes</button><button type="button" id="reset" data-wait disabled>Start over</button></div>
+<div id="result" aria-live="polite"></div>
+<h2>Check</h2>
+<button type="button" id="check" class="main" data-wait disabled>Check my work</button>
+<p id="verdict" role="status">Loading the lab…</p>
+<p><a href="tag-team.html">Next: The tag team</a></p>
+</main>
+</body>
+</html>

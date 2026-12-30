@@ -1,0 +1,7 @@
+apiVersion: v2
+name: gachinetes-workbench
+description: A Gachinetes cluster with its handbook and labs, ordered as one application
+icon: /logos/gachinetes-workbench.svg
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -5,7 +5,7 @@ the vocabulary; under every term is a gap Kubernetes leaves open. It is
 built on [kuberoot](https://github.com/kuberoot-dev/kuberoot), and most of
 it also runs on any cluster.
 
-[Design](docs/design.md) · [Дизайн](docs/design.ru.md) · [Русский](README.ru.md)
+[Install](INSTALL.md) · [Design](docs/design.md) · [Дизайн](docs/design.ru.md) · [Русский](README.ru.md)
 
 ## What it does
 
@@ -85,6 +85,11 @@ warns of what will hurt them. An away match plays the pods that find no
 room at home in another cluster, and brings them back when there is room.
 
 ## Running it
+
+In [Cozystack](https://cozystack.io), Gachinetes is ordered from the catalog: a cluster
+of its own on virtual machines, or the referee and the scheduler in a cluster
+you already have. The same charts install on other Kubernetes clusters.
+[INSTALL.md](INSTALL.md) has the commands.
 
 On kuberoot, as a distribution:
 

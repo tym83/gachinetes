@@ -1,0 +1,5 @@
+apiVersion: v2
+name: gachinetes-rd
+description: Catalog entries for the applications of the Gachinetes repository
+type: application
+version: 0.1.0

@@ -54,6 +54,14 @@ rules:
 - apiGroups: [authorization.k8s.io]
   resources: [subjectaccessreviews]
   verbs: [create]
+# Belts, budgets, contracts and lockers: the webhook it registers itself.
+- apiGroups: [admissionregistration.k8s.io]
+  resources: [validatingwebhookconfigurations]
+  verbs: [create]
+- apiGroups: [admissionregistration.k8s.io]
+  resources: [validatingwebhookconfigurations]
+  resourceNames: [gachinetes-belts]
+  verbs: [update, delete]
 ---
 # Saying the safeword: moving the trust epoch on ends every contract.
 apiVersion: rbac.authorization.k8s.io/v1
@@ -66,13 +74,6 @@ rules:
   resources: [configmaps]
   resourceNames: [trust-epoch]
   verbs: [get, update]
-- apiGroups: [admissionregistration.k8s.io]
-  resources: [validatingwebhookconfigurations]
-  verbs: [create]
-- apiGroups: [admissionregistration.k8s.io]
-  resources: [validatingwebhookconfigurations]
-  resourceNames: [gachinetes-belts]
-  verbs: [update, delete]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

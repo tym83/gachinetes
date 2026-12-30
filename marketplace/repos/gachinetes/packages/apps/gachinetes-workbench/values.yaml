@@ -1,0 +1,43 @@
+##
+## @section Parts
+##
+
+## @param {bool} cluster=true - Order a Gachinetes cluster.
+cluster: true
+
+## @param {int} workers=1 - Worker nodes of the cluster.
+workers: 1
+
+## @param {string} [storageClass] - StorageClass of the nodes' persistent disks. Empty means that a node loses its disk, the store included, whenever its virtual machine restarts.
+storageClass: ""
+
+## @param {string} [replicaSecret] - Secret of this tenant that names the S3 bucket for the tape, as tape.replicaSecret of the Gachinetes application.
+replicaSecret: ""
+
+## @param {string} [vhsHost] - Name under which the VHS page is published outside. Empty means not at all.
+vhsHost: ""
+
+## @param {bool} handbook=true - Order the handbook.
+handbook: true
+
+## @param {string} [handbookHost] - Name under which the handbook is published outside. Empty means not at all.
+handbookHost: ""
+
+## @param {bool} lab=true - Order the labs.
+lab: true
+
+## @param {string} [labHost] - Name under which the labs are published outside. Empty means not at all.
+labHost: ""
+
+## @param {string} [ingressClassName] - Ingress class for the names. Empty means the tenant's own.
+ingressClassName: ""
+
+##
+## @section Charts of the parts
+##
+
+## @param {string} artifactPrefix=gachinetes-apps-default - Common prefix of the artifact names of this repository. It changes only if the repository is connected under another name.
+artifactPrefix: gachinetes-apps-default
+
+## @param {string} artifactNamespace=cozy-system - Namespace of the artifacts.
+artifactNamespace: cozy-system

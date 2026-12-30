@@ -1,0 +1,47 @@
+{{- if not .Values.cluster }}
+{{- fail "set cluster to the name of a Kubernetes cluster in this tenant" }}
+{{- end }}
+{{- $target := printf "kubernetes-%s" .Values.cluster }}
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: {{ .Release.Name }}-cluster
+  labels:
+    app.kubernetes.io/name: gachinetes-gym
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    # The controllers for the releases of tenants take it, as for Cozystack's own.
+    sharding.fluxcd.io/key: tenants
+    {{- /* A Kubernetes application that is being deleted suspends and deletes
+         the releases with this label first, so this one does not wait for an
+         API server that is gone. */}}
+    cozystack.io/target-cluster-name: {{ $target }}
+spec:
+  interval: 5m
+  timeout: 10m
+  # The names in the cluster are gachictl's: one gym in one namespace.
+  releaseName: gachinetes-gym
+  targetNamespace: gachinetes
+  storageNamespace: gachinetes
+  kubeConfig:
+    secretRef:
+      name: {{ $target }}-admin-kubeconfig
+      key: super-admin.svc
+  chartRef:
+    kind: ExternalArtifact
+    name: {{ .Values.artifactPrefix }}-gachinetes-gym-cluster
+    namespace: {{ .Values.artifactNamespace }}
+  install:
+    createNamespace: true
+    crds: CreateReplace
+    remediation:
+      retries: -1
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: -1
+  values:
+    referee: {{- toYaml .Values.referee | nindent 6 }}
+    scheduler: {{ .Values.scheduler }}
+    leather: {{ .Values.leather }}

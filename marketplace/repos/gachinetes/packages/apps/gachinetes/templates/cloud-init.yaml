@@ -1,0 +1,40 @@
+# Starts the bootstrap at the first boot. A Secret only because KubeVirt takes
+# user data of this length from nothing else.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-cloud-init
+  labels: {{- include "gachinetes.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  userdata: |
+    #cloud-config
+    {{- with .Values.sshKeys }}
+    ssh_authorized_keys: {{ toJson . }}
+    {{- end }}
+    # A kernel that detects a lockup restarts the machine. That keeps the disk,
+    # and the bootstrap goes on where it was.
+    bootcmd:
+      - sysctl -w kernel.watchdog_thresh=30 kernel.softlockup_panic=1 kernel.panic_on_rcu_stall=1 kernel.panic=10
+    write_files:
+      - path: /etc/systemd/system/gachinetes-bootstrap.service
+        content: |
+          [Unit]
+          Description=Join this machine to its Gachinetes cluster
+          Wants=network-online.target
+          After=network-online.target
+          StartLimitIntervalSec=0
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          ExecStartPre=mkdir -p /run/gachiscripts
+          ExecStartPre=sh -c 'mountpoint -q /run/gachiscripts || mount -o ro -L gachiscripts /run/gachiscripts'
+          ExecStart=bash /run/gachiscripts/bootstrap.sh
+          Restart=on-failure
+          RestartSec=15
+          StandardOutput=journal+console
+          StandardError=journal+console
+          [Install]
+          WantedBy=multi-user.target
+    runcmd:
+      - [systemctl, enable, --now, --no-block, gachinetes-bootstrap.service]

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aniki's advice · Gachinetes labs</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="aniki.js"></script>
+</head>
+<body>
+<nav aria-label="Site"><a href="./">All labs</a><a href="../handbook/">Handbook</a></nav>
+<main>
+<h1>Aniki's advice</h1>
+<p>Aniki reads a workload and says once what will hurt it. The serious findings come back as warnings when the manifest is applied; <code>gachictl aniki -f</code> shows all of them.</p>
+<p><strong>Goal:</strong> Aniki has nothing left to say about <code>web</code>.</p>
+<ol>
+<li>Press “Ask Aniki” and read what he finds.</li>
+<li>Fix the manifest and ask again.</li>
+</ol>
+<label for="file">The deployment</label>
+<textarea id="file" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="row"><button type="button" id="try" data-wait disabled>Ask Aniki</button><button type="button" id="reset" data-wait disabled>Start over</button></div>
+<div id="result" aria-live="polite"></div>
+<h2>Check</h2>
+<button type="button" id="check" class="main" data-wait disabled>Check my work</button>
+<p id="verdict" role="status">Loading the lab…</p>
+<p><a href="./">All labs</a></p>
+</main>
+</body>
+</html>

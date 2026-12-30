@@ -1,0 +1,6 @@
+---
+{{ include "gachinetes.node" (dict "root" $ "role" "control-plane" "name" (printf "%s-cp" $.Release.Name) "size" $.Values.controlPlane) }}
+{{- range $i := until (int .Values.workers.replicas) }}
+---
+{{ include "gachinetes.node" (dict "root" $ "role" "worker" "name" (printf "%s-worker-%d" $.Release.Name $i) "size" $.Values.workers) }}
+{{- end }}

@@ -1,0 +1,105 @@
+# What this repository shows in the Cozystack catalog. The schema and the icon
+# of an application are not repeated here: tools/gen-appdefs.py takes them from
+# its chart.
+packageSource: gachinetes.apps
+variant: default
+artifactNamespace: cozy-system
+
+apps:
+  - component: gachinetes
+    kind: Gachinetes
+    plural: gachinetes
+    singular: gachinetes
+    # Nodes take minutes to install themselves, so the release does not wait
+    # for them, as with Cozystack's own Kubernetes application.
+    annotations:
+      release.cozystack.io/helm-install-timeout: 20m
+      release.cozystack.io/helm-install-disable-wait: "true"
+    # What the dashboard shows of an installed application.
+    secrets: ["{prefix}{{ .name }}-admin-kubeconfig", "{prefix}{{ .name }}-vhs"]
+    services: ["{prefix}{{ .name }}", "{prefix}{{ .name }}-vhs"]
+    ingresses: ["{prefix}{{ .name }}-vhs"]
+    dashboard:
+      singular: Gachinetes
+      plural: Gachinetes
+      category: Kubernetes Distributions
+      description: A Kubernetes cluster that keeps its whole history on tape and brings deleted namespaces back
+      icon: logos/gachinetes.svg
+      tags: [gachinetes, kubernetes, cluster, research]
+      keysOrder:
+        - [apiVersion]
+        - [kind]
+        - [metadata]
+        - [metadata, name]
+        - [spec, version]
+        - [spec, controlPlane]
+        - [spec, workers]
+        - [spec, tape]
+        - [spec, vhs]
+        - [spec, storageClass]
+        - [spec, diskSize]
+        - [spec, external]
+        - [spec, host]
+        - [spec, sshKeys]
+        - [spec, nodeImage]
+
+  - component: gachinetes-gym
+    makesReleases: true
+    kind: GachinetesGym
+    plural: gachinetesgyms
+    singular: gachinetesgym
+    dashboard:
+      singular: Gachinetes Gym
+      plural: Gachinetes Gyms
+      category: Kubernetes Distributions
+      description: The referee and the scheduler of Gachinetes in a Kubernetes cluster you already have
+      icon: logos/gachinetes-gym.svg
+      tags: [gachinetes, kubernetes, scheduler, admission]
+      keysOrder: [[apiVersion], [kind], [metadata], [metadata, name], [spec, cluster], [spec, referee], [spec, scheduler], [spec, leather], [spec, artifactPrefix], [spec, artifactNamespace]]
+
+  - component: gachinetes-handbook
+    kind: GachinetesHandbook
+    plural: gachineteshandbooks
+    singular: gachineteshandbook
+    services: ["{prefix}{{ .name }}"]
+    ingresses: ["{prefix}{{ .name }}"]
+    dashboard:
+      singular: Gachinetes Handbook
+      plural: Gachinetes Handbooks
+      category: Kubernetes Distributions
+      description: The documentation of Gachinetes and its design
+      icon: logos/gachinetes-handbook.svg
+      tags: [gachinetes, kubernetes, documentation, research]
+      keysOrder: [[apiVersion], [kind], [metadata], [metadata, name], [spec, replicas], [spec, host], [spec, tls], [spec, ingressClassName], [spec, image]]
+
+  - component: gachinetes-lab
+    kind: GachinetesLab
+    plural: gachineteslabs
+    singular: gachineteslab
+    services: ["{prefix}{{ .name }}"]
+    ingresses: ["{prefix}{{ .name }}"]
+    dashboard:
+      singular: Gachinetes Lab
+      plural: Gachinetes Labs
+      category: Kubernetes Distributions
+      description: Six exercises in the browser on the code of Gachinetes
+      icon: logos/gachinetes-lab.svg
+      tags: [gachinetes, kubernetes, education, research]
+      keysOrder: [[apiVersion], [kind], [metadata], [metadata, name], [spec, replicas], [spec, host], [spec, tls], [spec, ingressClassName], [spec, image]]
+
+  - component: gachinetes-workbench
+    makesReleases: true
+    kind: GachinetesWorkbench
+    plural: gachinetesworkbenches
+    singular: gachinetesworkbench
+    secrets: ["{prefix}{{ .name }}-cluster-admin-kubeconfig", "{prefix}{{ .name }}-cluster-vhs"]
+    services: ["{prefix}{{ .name }}-cluster", "{prefix}{{ .name }}-cluster-vhs", "{prefix}{{ .name }}-handbook", "{prefix}{{ .name }}-lab"]
+    ingresses: ["{prefix}{{ .name }}-cluster-vhs", "{prefix}{{ .name }}-handbook", "{prefix}{{ .name }}-lab"]
+    dashboard:
+      singular: Gachinetes Workbench
+      plural: Gachinetes Workbenches
+      category: Kubernetes Distributions
+      description: A Gachinetes cluster with its handbook and labs, ordered as one application
+      icon: logos/gachinetes-workbench.svg
+      tags: [gachinetes, kubernetes, cluster, education, research]
+      keysOrder: [[apiVersion], [kind], [metadata], [metadata, name], [spec, cluster], [spec, workers], [spec, storageClass], [spec, replicaSecret], [spec, vhsHost], [spec, handbook], [spec, handbookHost], [spec, lab], [spec, labHost], [spec, ingressClassName], [spec, artifactPrefix], [spec, artifactNamespace]]
