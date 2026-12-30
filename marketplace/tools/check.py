@@ -147,6 +147,9 @@ def gym(root):
     need(new.returncode == 0 and old.returncode == 0, new.stderr + old.stderr)
     need("--window=90s" in new.stdout, "the window of the order does not reach the referee")
     need(":dev" not in new.stdout, "the chart has an image of a development build")
+    role = next(o for o in yaml.safe_load_all(new.stdout) if o and o["kind"] == "ClusterRole" and o["metadata"]["name"] == "gachinetes:referee")
+    granted = {verb for rule in role["rules"] if rule["resources"] == ["validatingwebhookconfigurations"] for verb in rule["verbs"]}
+    need({"create", "update"} <= granted, "the referee may not register its webhook, so belts would not hold")
     need(cluster("1.31.0", True).returncode != 0, "the scheduler was accepted for a cluster that is too old")
     try:
         REQUIRED["gachinetes-gym"] = ()
@@ -283,6 +286,7 @@ CHECKS = {
         replace(f"{APPS}/gachinetes-gym/templates/release.yaml", "-gachinetes-gym-cluster\n", "-gachinetes-gym\n"),
         replace("repos/gachinetes/packages/system/gachinetes-gym-cluster/templates/gym.yaml", "--window=%s", "--windows=%s"),
         replace("repos/gachinetes/packages/system/gachinetes-gym-cluster/templates/scheduler.yaml", "<1.34.0-0", "<1.30.0-0"),
+        replace("repos/gachinetes/packages/system/gachinetes-gym-cluster/files/referee.yaml", "  resources: [validatingwebhookconfigurations]\n  verbs: [create]", "  resources: [validatingwebhookconfigurations]\n  verbs: [list]"),
     ],
     waiting: [
         replace(f"{RD}/cozyrds/gachinetes-workbench.yaml", "    waitStrategy: legacy\n", ""),
