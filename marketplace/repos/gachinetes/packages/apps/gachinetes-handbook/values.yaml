@@ -19,4 +19,4 @@ ingressClassName: ""
 ##
 
 ## @param {string} image - Image with the handbook and the labs.
-image: ghcr.io/tym83/gachinetes/site:v0.1.0
+image: ghcr.io/tym83/gachinetes/site:v0.1.1

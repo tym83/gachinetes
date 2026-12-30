@@ -3,5 +3,5 @@ name: gachinetes-gym
 description: The referee and the scheduler of Gachinetes in a Kubernetes cluster you already have
 icon: /logos/gachinetes-gym.svg
 type: application
-version: 0.1.0
+version: 0.1.1
 appVersion: "0.2.0"

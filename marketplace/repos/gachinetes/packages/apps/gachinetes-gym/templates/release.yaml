@@ -30,8 +30,8 @@ spec:
       key: super-admin.svc
   chartRef:
     kind: ExternalArtifact
-    name: {{ .Values.artifactPrefix }}-gachinetes-gym-cluster
-    namespace: {{ .Values.artifactNamespace }}
+    name: {{ printf "%s-gachinetes-gym-cluster" .Values.artifactPrefix | quote }}
+    namespace: {{ .Values.artifactNamespace | quote }}
   install:
     createNamespace: true
     crds: CreateReplace

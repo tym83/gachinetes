@@ -58,7 +58,7 @@ sudo install cozypkg /usr/local/bin/
 ### Администратору: подключить репозиторий
 
 ```bash
-cozypkg tap oci://ghcr.io/tym83/gachinetes/catalog:v0.1.0
+cozypkg tap oci://ghcr.io/tym83/gachinetes/catalog:v0.1.1
 ```
 
 Эта команда подключает репозиторий, но ничего не устанавливает. Чтобы его приложения появились в каталоге, создайте `Package`:
@@ -208,7 +208,7 @@ cozypkg untap gachinetes.apps
 Нужны Kubernetes 1.34 или новее, Helm 3.8 или новее и права администратора кластера.
 
 ```bash
-helm install gachinetes-gym oci://ghcr.io/tym83/gachinetes/charts/gachinetes-gym-cluster --version 0.1.0 \
+helm install gachinetes-gym oci://ghcr.io/tym83/gachinetes/charts/gachinetes-gym-cluster --version 0.1.1 \
   --namespace gachinetes --create-namespace --wait --timeout 5m
 ```
 
@@ -248,9 +248,9 @@ kubectl -n gym patch deployment war --field-manager=argocd -p '{"spec":{"replica
 ### Справочник и упражнения
 
 ```bash
-helm install gachinetes-handbook oci://ghcr.io/tym83/gachinetes/charts/gachinetes-handbook --version 0.1.0 \
+helm install gachinetes-handbook oci://ghcr.io/tym83/gachinetes/charts/gachinetes-handbook --version 0.1.1 \
   --namespace gachinetes-docs --create-namespace --wait
-helm install gachinetes-lab oci://ghcr.io/tym83/gachinetes/charts/gachinetes-lab --version 0.1.0 \
+helm install gachinetes-lab oci://ghcr.io/tym83/gachinetes/charts/gachinetes-lab --version 0.1.1 \
   --namespace gachinetes-docs --wait
 kubectl -n gachinetes-docs port-forward service/gachinetes-lab 8080:80
 ```
@@ -277,7 +277,7 @@ kubectl -n kubevirt patch kubevirt kubevirt --type merge \
 После этого закажите кластер. Здесь указаны самые маленькие размеры, которые допускает чарт; чтобы взять размеры по умолчанию, уберите последние три параметра:
 
 ```bash
-helm install gachinetes-demo oci://ghcr.io/tym83/gachinetes/charts/gachinetes --version 0.1.0 \
+helm install gachinetes-demo oci://ghcr.io/tym83/gachinetes/charts/gachinetes --version 0.1.1 \
   --namespace gachinetes-demo --create-namespace \
   --set controlPlane.memory=2Gi --set workers.memory=1536Mi --set workers.cores=1
 ```

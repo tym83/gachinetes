@@ -125,6 +125,7 @@
       }
     },
     "storageClass": {
+      "pattern": "^([a-z0-9]([-a-z0-9.]*[a-z0-9])?)?$",
       "type": "string",
       "default": "",
       "description": "StorageClass of the nodes' persistent disks. Empty means disks that last as long as the virtual machine instance: a restart from the dashboard, an eviction or a failed host erases the node, while a reboot from inside keeps it. Set it before the first installation for a cluster whose data matters."

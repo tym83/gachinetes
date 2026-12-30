@@ -5,6 +5,7 @@ COZYPKG ?= cozypkg
 
 check:            ## the catalog's own checks, mistakes included
 	python3 tools/check.py
+	python3 tools/check-injection.py --values '{"cluster":"c"}' repos/*/packages/apps/*/
 	shellcheck --severity=warning tools/*.sh tests/*.sh scheduler/*.sh labs/*.sh labs/tests/*.sh repos/gachinetes/packages/apps/gachinetes/files/bootstrap.sh
 
 validate:         ## Cozystack's validator

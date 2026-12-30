@@ -18,7 +18,7 @@ spec:
   releaseName: {{ .root.Release.Name }}-{{ .part }}
   chartRef:
     kind: ExternalArtifact
-    name: {{ .root.Values.artifactPrefix }}-{{ .component }}
+    name: {{ printf "%s-%s" .root.Values.artifactPrefix .component | quote }}
     namespace: {{ .root.Values.artifactNamespace | quote }}
   interval: 5m
   timeout: 20m
